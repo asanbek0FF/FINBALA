@@ -1,0 +1,469 @@
+extends Node3D
+
+const BACK := -4.8
+const FLOOR_SHADER = preload("res://assets/art/room_floor.gdshader")
+const MAPLE := Color("#d8a575")
+const CREAM := Color("#f2e5ce")
+const PALETTES := {
+	"bedroom": [Color("#e5dac7"), Color("#cfaa89"), Color("#86ad99")],
+	"wardrobe": [Color("#dcd2e8"), Color("#c9a58f"), Color("#b6a3c7")],
+	"kitchen": [Color("#d5e4da"), Color("#ccb099"), Color("#83b3b1")],
+	"care": [Color("#e9dad4"), Color("#d1aa8e"), Color("#bb9aa9")],
+	"study": [Color("#d9dfca"), Color("#caa082"), Color("#9dad87")],
+}
+const WINDOWS := {
+	"bedroom": Rect2(-6.30, 2.72, 3.30, 2.37),
+	"wardrobe": Rect2(-1.47, 3.07, 2.06, 2.08),
+	"kitchen": Rect2(-2.08, 3.07, 3.66, 1.79),
+	"care": Rect2(-1.00, 2.68, 1.99, 2.50),
+	"study": Rect2(2.29, 3.78, 2.6, 1.77),
+}
+
+var room_id := "bedroom"
+var _materials: Dictionary = {}
+var _beveled_meshes: Dictionary = {}
+var _environment: Environment
+var _sun: DirectionalLight3D
+var _lamp: OmniLight3D
+var _sky: StandardMaterial3D
+var _night := 0.0
+var _night_tween: Tween
+
+
+func _ready() -> void:
+	var palette: Array = PALETTES[room_id]
+	_build_shell(palette[0], palette[1], palette[2], WINDOWS[room_id])
+	if room_id != "study":
+		_rug(pet_stand() - Vector3.UP * 0.026, palette[2])
+	match room_id:
+		"bedroom": _bedroom()
+		"wardrobe": _wardrobe()
+		"kitchen": _kitchen()
+		"care": _care_room()
+		"study": _study_room()
+	_build_lights()
+
+
+func pet_stand() -> Vector3:
+	if room_id == "study":
+		return Vector3(4.56, 0.39, 0.21)
+	return Vector3(0.10 if room_id == "bedroom" else 2.72, 0.052, 0.86)
+
+
+func set_night(asleep: bool, animate: bool) -> void:
+	if _night_tween and _night_tween.is_running():
+		_night_tween.kill()
+	var target := 1.0 if asleep else 0.0
+	if animate and not is_equal_approx(_night, target):
+		_night_tween = create_tween()
+		_night_tween.tween_method(_apply_light, _night, target, 0.56).set_trans(Tween.TRANS_SINE)
+	else:
+		_apply_light(target)
+
+
+func _build_shell(wall: Color, floor: Color, accent: Color, opening: Rect2) -> void:
+	for area in [
+		Rect2(-12, 0, opening.position.x + 12, 9),
+		Rect2(opening.end.x, 0, 24 - (opening.end.x + 12), 9),
+		Rect2(opening.position.x, 0, opening.size.x, opening.position.y),
+		Rect2(opening.position.x, opening.end.y, opening.size.x, 9 - opening.end.y),
+	]:
+		var center: Vector2 = area.get_center()
+		_block(Vector3(center.x, center.y, BACK - 0.12), Vector3(area.size.x, area.size.y, 0.24), wall, 0.0, false)
+	_block(Vector3(8.22, 4.5, 2.3), Vector3(0.24, 9, 14.5), wall.darkened(0.045), 0.0, false)
+	_block(Vector3(-9.4, 4.5, 2.3), Vector3(0.24, 9, 14.5), wall.darkened(0.02), 0.0, false)
+	var lower := wall.lerp(accent.lightened(0.55), 0.68)
+	_block(Vector3(-0.58, 0.99, BACK + 0.012), Vector3(17.36, 1.98, 0.042), lower, 0.0, false)
+	_block(Vector3(8.082, 0.99, 2.30), Vector3(0.041, 1.98, 14.5), lower.darkened(0.045), 0.0, false)
+	_block(Vector3(-9.258, 0.99, 2.30), Vector3(0.038, 1.98, 14.5), lower.darkened(0.02), 0.0, false)
+	_wall_band(wall, lower, accent)
+	_block(Vector3(-0.58, 0.105, BACK + 0.08), Vector3(17.36, 0.21, 0.16), CREAM, 0.035)
+	_block(Vector3(8.04, 0.105, 2.3), Vector3(0.13, 0.21, 14.5), CREAM, 0.035)
+	_block(Vector3(-9.20, 0.105, 2.3), Vector3(0.13, 0.21, 14.5), CREAM, 0.035)
+	var slab := _block(Vector3(0, -0.11, 4), Vector3(24, 0.22, 20), floor, 0.0, false)
+	var boards := ShaderMaterial.new()
+	boards.shader = FLOOR_SHADER
+	boards.set_shader_parameter("wood_color", floor)
+	slab.material_override = boards
+	_window(opening)
+
+
+func _wall_band(wall: Color, lower: Color, accent: Color) -> void:
+	var trim := wall.lerp(lower, 0.52)
+	_block(Vector3(-0.58, 1.98, BACK + 0.046), Vector3(17.36, 0.044, 0.056), trim, 0.015, false)
+	var ink := lower.lerp(accent, 0.41)
+	for column in range(-5, 6):
+		var x := column * 1.52
+		_diamond(Vector3(x, 1.78, BACK + 0.043), 0.137, ink)
+		for side in [-1.0, 1.0]:
+			_diamond(Vector3(x + side * 0.20, 1.78, BACK + 0.043), 0.062, ink)
+
+
+func _diamond(at: Vector3, width: float, color: Color) -> void:
+	var detail := _block(at, Vector3(width, width, 0.022), color, 0.008, false)
+	detail.rotation.z = PI * 0.25
+
+
+func _window(opening: Rect2) -> void:
+	var center := opening.get_center()
+	var pane := _block(Vector3(center.x, center.y, BACK - 0.50),
+		Vector3(opening.size.x + 1.0, opening.size.y + 1.0, 0.07), Color("#b7dfe8"), 0.0, false)
+	_sky = StandardMaterial3D.new()
+	_sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pane.material_override = _sky
+	var horizon := opening.position.y
+	var mountain := _block(Vector3(center.x - 0.45, horizon - 0.05, BACK - 0.39), Vector3(2.55, 2.55, 0.07), Color("#a7c7ce"), 0.03, false)
+	mountain.rotation.z = PI * 0.25
+	var distant := _ball(Vector3(center.x - 1.50, horizon - 0.10, BACK - 0.35), Vector3(2.6, 1.56, 0.12), Color("#9cbdac"), false)
+	distant.rotation.z = 0.19
+	var foothill := _ball(Vector3(center.x + 1.22, horizon - 0.02, BACK - 0.33), Vector3(4.4, 1.50, 0.16), Color("#aed0b9"), false)
+	foothill.rotation.z = -0.18
+	_ball(Vector3(center.x - 0.82, center.y + 0.59, BACK - 0.33), Vector3(1.02, 0.23, 0.12), Color("#eff7f2"), false)
+	_ball(Vector3(center.x - 0.95, center.y + 0.68, BACK - 0.34), Vector3(0.44, 0.26, 0.11), Color("#eff7f2"), false)
+	var frame_z := BACK + 0.05
+	for x in [opening.position.x, center.x, opening.end.x]:
+		_block(Vector3(x, center.y, frame_z), Vector3(0.13, opening.size.y + 0.18, 0.20), CREAM, 0.04)
+	for y in [opening.position.y, opening.end.y]:
+		_block(Vector3(center.x, y, frame_z), Vector3(opening.size.x + 0.20, 0.13, 0.20), CREAM, 0.04)
+	_block(Vector3(center.x, opening.position.y - 0.10, frame_z + 0.14),
+		Vector3(opening.size.x + 0.31, 0.14, 0.48), MAPLE, 0.055)
+
+
+func _bedroom() -> void:
+	var x := -4.62
+	var peach := Color("#eaa88e")
+	var seam := Color("#f3c0a8")
+	_block(Vector3(x, 0.48, -2.47), Vector3(3.18, 0.42, 4.06), MAPLE, 0.14)
+	for foot_x in [x - 1.34, x + 1.34]:
+		for foot_z in [-4.08, -0.85]:
+			_block(Vector3(foot_x, 0.22, foot_z), Vector3(0.26, 0.44, 0.28), MAPLE.darkened(0.13), 0.055)
+	_block(Vector3(x, 1.02, -4.41), Vector3(3.20, 1.87, 0.25), MAPLE, 0.12)
+	_block(Vector3(x, 1.19, -4.26), Vector3(2.89, 1.28, 0.14), Color("#d2dbbd"), 0.065)
+	_block(Vector3(x, 0.76, -2.49), Vector3(3.02, 0.37, 3.87), CREAM, 0.17)
+	for i in 2:
+		var pillow := _block(Vector3(x - 0.73 + i * 1.46, 1.08, -3.81), Vector3(1.24, 0.33, 0.88), Color("#fff8e9"), 0.15)
+		pillow.rotation.y = -0.09 + i * 0.13
+		pillow.rotation.x = -0.15
+	_block(Vector3(x, 0.97, -1.92), Vector3(3.08, 0.30, 2.76), peach, 0.14)
+	_block(Vector3(x, 1.105, -3.04), Vector3(2.96, 0.13, 0.44), seam, 0.061)
+	_block(Vector3(x, 0.81, -0.61), Vector3(2.97, 0.32, 0.20), peach, 0.088)
+	for line in [-1.21, 1.21]:
+		_block(Vector3(x + line, 1.118, -1.69), Vector3(0.027, 0.012, 1.94), seam, 0.005, false)
+
+	_block(Vector3(-2.32, 0.56, -3.49), Vector3(1.26, 0.96, 1.11), MAPLE, 0.12)
+	_block(Vector3(-2.32, 0.64, -2.91), Vector3(1.05, 0.59, 0.11), Color("#edd6ad"), 0.051)
+	_ball(Vector3(-2.32, 0.64, -2.83), Vector3(0.13, 0.13, 0.09), Color("#9e745e"))
+	_lamp_model(Vector3(-2.32, 1.04, -3.54))
+
+	_low_cabinet(Vector3(5.12, 0.0, -3.47), Color("#b0c8a7"))
+	_books(Vector3(4.28, 1.36, -3.38))
+	_fruit_bowl(Vector3(5.90, 1.36, -3.30))
+	_wall_print(Vector2(5.12, 3.52), Color("#718f7c"))
+
+
+func _wardrobe() -> void:
+	var x := 5.57
+	var lilac := Color("#bfb0d1")
+	_block(Vector3(x, 1.80, -3.69), Vector3(3.90, 3.43, 1.68), lilac, 0.16)
+	_block(Vector3(x - 0.96, 1.94, -2.81), Vector3(1.78, 2.93, 0.14), Color("#e3d6ef"), 0.069)
+	_block(Vector3(x + 0.96, 1.94, -2.81), Vector3(1.78, 2.93, 0.14), Color("#e3d6ef"), 0.069)
+	for knob in [-0.30, 0.30]:
+		_ball(Vector3(x + knob, 1.89, -2.68), Vector3(0.19, 0.19, 0.13), Color("#b48373"))
+	_block(Vector3(x, 0.42, -2.80), Vector3(3.58, 0.40, 0.16), lilac.darkened(0.035), 0.072)
+	_block(Vector3(x, 0.50, -2.69), Vector3(0.43, 0.09, 0.12), CREAM, 0.044)
+	_block(Vector3(x, 3.51, -3.68), Vector3(3.97, 0.16, 1.75), MAPLE, 0.071)
+	_books(Vector3(x - 0.78, 3.60, -3.56))
+	_wall_print(Vector2(5.85, 4.66), Color("#927fa4"))
+	_cylinder(Vector3(6.47, 0.65, -0.17), 0.55, 0.42, 0.19, Color("#f2bf9d"))
+	for step in 3:
+		var angle := step * TAU / 3.0 + 0.4
+		var leg := _block(Vector3(6.47 + sin(angle) * 0.29, 0.28, -0.17 + cos(angle) * 0.29), Vector3(0.13, 0.56, 0.13), MAPLE, 0.049)
+		leg.rotation.x = -0.12 * cos(angle)
+		leg.rotation.z = 0.12 * sin(angle)
+
+
+func _kitchen() -> void:
+	var x := 4.66
+	var teal := Color("#b5d3c8")
+	for row in 4:
+		for column in 10:
+			var tile := Color("#dce9e6") if (column + row * 3) % 5 == 0 else Color("#f1f4e9")
+			_block(Vector3(x - 2.43 + column * 0.54, 1.88 + row * 0.39, BACK + 0.07), Vector3(0.528, 0.378, 0.10), tile, 0.022, false)
+			if row == 2 and column % 2 == 0:
+				_diamond(Vector3(x - 2.43 + column * 0.54, 2.66, BACK + 0.13), 0.153, Color("#85a8a2"))
+	_block(Vector3(x, 0.76, -3.68), Vector3(5.47, 1.39, 1.88), teal.darkened(0.10), 0.12)
+	for door in 3:
+		var center := x + (door - 1) * 1.74
+		_block(Vector3(center, 0.79, -2.69), Vector3(1.67, 1.25, 0.16), teal, 0.079)
+		_block(Vector3(center, 1.17, -2.57), Vector3(0.41, 0.09, 0.14), CREAM, 0.043)
+	_block(Vector3(x, 1.49, -3.66), Vector3(5.68, 0.22, 1.99), MAPLE, 0.092)
+	_block(Vector3(5.95, 1.605, -3.57), Vector3(1.38, 0.05, 0.97), Color("#6f918d"), 0.024)
+	_block(Vector3(5.95, 1.63, -3.57), Vector3(1.20, 0.036, 0.79), Color("#adc8c8"), 0.017)
+	var tap := Color("#789d9e")
+	_rod(Vector3(5.95, 1.61, -4.13), Vector3(5.95, 2.19, -4.13), 0.065, tap)
+	_rod(Vector3(5.95, 2.19, -4.13), Vector3(5.95, 2.20, -3.65), 0.067, tap)
+	_ball(Vector3(5.95, 2.19, -3.65), Vector3(0.14, 0.17, 0.14), tap)
+	_fruit_bowl(Vector3(3.74, 1.61, -3.38))
+	_block(Vector3(5.52, 3.32, -4.44), Vector3(2.97, 0.15, 0.67), MAPLE, 0.061)
+	for i in 3:
+		_cylinder(Vector3(5.92 - i * 0.48, 3.53, -4.37), 0.17, 0.15, 0.28, [Color("#e4b28d"), Color("#a5c3bb"), CREAM][i])
+
+
+func _care_room() -> void:
+	_low_cabinet(Vector3(5.52, 0, -3.66), Color("#d4b7c2"))
+	for i in 3:
+		_block(Vector3(4.70, 1.46 + i * 0.19, -3.65), Vector3(1.15, 0.18, 0.73), [Color("#b9d1be"), CREAM, Color("#d5c4e2")][i], 0.083)
+	var x := 6.03
+	_block(Vector3(x, 1.90, -3.60), Vector3(1.51, 1.07, 0.64), Color("#f3b9b0"), 0.14)
+	_block(Vector3(x, 2.51, -3.60), Vector3(0.53, 0.13, 0.17), Color("#9d716d"), 0.056)
+	_block(Vector3(x, 1.90, -3.266), Vector3(0.52, 0.15, 0.06), CREAM, 0.028)
+	_block(Vector3(x, 1.90, -3.263), Vector3(0.15, 0.52, 0.06), CREAM, 0.028)
+	_wall_print(Vector2(5.52, 3.80), Color("#a37c88"))
+
+
+func _study_room() -> void:
+	var x := 4.56
+	var upholstery := Color("#86a08b")
+	_block(Vector3(x, 0.52, -0.31), Vector3(1.96, 0.25, 1.45), upholstery, 0.117)
+	_block(Vector3(x, 1.35, -1.06), Vector3(2.02, 1.51, 0.22), upholstery, 0.104)
+	for chair_x in [x - 0.69, x + 0.69]:
+		for chair_z in [-0.85, 0.25]:
+			_block(Vector3(chair_x, 0.23, chair_z), Vector3(0.20, 0.46, 0.20), MAPLE.darkened(0.16), 0.066)
+
+	for desk_x in [x - 1.91, x + 1.91]:
+		for desk_z in [0.96, 2.28]:
+			_block(Vector3(desk_x, 0.65, desk_z), Vector3(0.25, 1.30, 0.26), MAPLE.darkened(0.08), 0.071)
+	_block(Vector3(x, 1.02, 2.30), Vector3(4.23, 0.44, 0.20), Color("#be8967"), 0.088)
+	_block(Vector3(x, 1.37, 1.62), Vector3(4.68, 0.24, 2.12), MAPLE, 0.106)
+	var cover := _block(Vector3(x - 0.22, 1.505, 1.84), Vector3(1.81, 0.064, 1.13), Color("#79988c"), 0.028)
+	cover.rotation.y = -0.09
+	for side in [-1.0, 1.0]:
+		var sheet := _block(Vector3(x - 0.22 + side * 0.42, 1.552, 1.84), Vector3(0.83, 0.058, 1.05), CREAM, 0.026)
+		sheet.rotation.z = side * 0.035
+		for line in 5:
+			_block(sheet.position + Vector3(0, 0.030, -0.32 + line * 0.151),
+				Vector3(0.59, 0.013, 0.015), Color("#b7bca3"), 0.004, false)
+	_rod(Vector3(x + 0.43, 1.61, 2.12), Vector3(x + 0.98, 1.61, 1.70), 0.035, Color("#bd8058"))
+	_cylinder(Vector3(x + 1.58, 1.64, 1.24), 0.20, 0.16, 0.30, Color("#b9a6c9"))
+	for i in 3:
+		_rod(Vector3(x + 1.49 + i * 0.076, 1.70, 1.25), Vector3(x + 1.43 + i * 0.135, 2.12 - i * 0.075, 1.24),
+			0.029, [Color("#c98f83"), Color("#b6a26e"), Color("#6c9287")][i])
+	_wall_print(Vector2(6.53, 4.85), Color("#7e9c83"))
+
+
+func _low_cabinet(at: Vector3, color: Color) -> void:
+	for x in [-1.37, 1.37]:
+		for z in [-0.54, 0.54]:
+			_block(at + Vector3(x, 0.16, z), Vector3(0.18, 0.32, 0.20), MAPLE.darkened(0.13), 0.044)
+	_block(at + Vector3(0, 0.78, 0), Vector3(3.16, 1.15, 1.39), color.darkened(0.09), 0.106)
+	for x in [-0.75, 0.75]:
+		_block(at + Vector3(x, 0.78, 0.73), Vector3(1.43, 0.98, 0.15), color, 0.072)
+		_ball(at + Vector3(x * 0.31, 0.78, 0.84), Vector3(0.16, 0.16, 0.11), CREAM)
+	_block(at + Vector3(0, 1.30, 0), Vector3(3.28, 0.15, 1.51), MAPLE, 0.072)
+
+
+func _books(at: Vector3) -> void:
+	var spines := [Color("#ad938f"), Color("#eab87f"), Color("#88aca0")]
+	for i in 3:
+		var height := 0.59 - i * 0.10
+		var center := at + Vector3(i * 0.19, height * 0.5, 0)
+		_block(center, Vector3(0.16, height, 0.41), spines[i], 0.026)
+		_block(center + Vector3(0.0, 0.01, 0.212), Vector3(0.096, height - 0.07, 0.025), CREAM, 0.010)
+
+
+func _fruit_bowl(at: Vector3) -> void:
+	var dish := Color("#eac388")
+	_cylinder(at + Vector3(0, 0.13, 0), 0.44, 0.25, 0.26, dish)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.394
+	rim.outer_radius = 0.46
+	rim.rings = 32
+	rim.ring_segments = 10
+	_mesh(rim, at + Vector3(0, 0.257, 0), dish.lightened(0.08))
+	_ball(at + Vector3(0.12, 0.41, 0.04), Vector3(0.35, 0.34, 0.35), Color("#db8169"))
+	_ball(at + Vector3(-0.18, 0.38, -0.07), Vector3(0.34, 0.31, 0.33), Color("#efba5f"))
+	_rod(at + Vector3(0.12, 0.55, 0.04), at + Vector3(0.14, 0.64, 0.05), 0.016, Color("#795c45"))
+	var leaf := _ball(at + Vector3(0.21, 0.60, 0.04), Vector3(0.16, 0.043, 0.08), Color("#809960"))
+	leaf.rotation.z = 0.38
+
+
+func _wall_print(center: Vector2, color: Color) -> void:
+	var at := Vector3(center.x, center.y, BACK + 0.09)
+	_block(at, Vector3(2.17, 1.48, 0.14), MAPLE.darkened(0.10), 0.062)
+	_block(at + Vector3(0, 0, 0.092), Vector3(2.02, 1.32, 0.054), CREAM, 0.025)
+	var curl := Curve2D.new()
+	curl.bake_interval = 0.031
+	curl.add_point(Vector2(0.039, -0.45), Vector2.ZERO, Vector2(0.05, 0.17))
+	curl.add_point(Vector2(0.39, -0.13), Vector2(-0.18, -0.02), Vector2(0.20, 0.025))
+	curl.add_point(Vector2(0.76, 0.105), Vector2(0.029, -0.22), Vector2(0.0, 0.17))
+	curl.add_point(Vector2(0.46, 0.38), Vector2(0.16, 0.01), Vector2(-0.16, 0.0))
+	curl.add_point(Vector2(0.31, 0.18), Vector2(-0.02, 0.11), Vector2(0.0, -0.088))
+	curl.add_point(Vector2(0.49, 0.13), Vector2(-0.066, -0.052), Vector2.ZERO)
+	var points := curl.get_baked_points()
+	var motif := SurfaceTool.new()
+	motif.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		var strip := PackedVector2Array()
+		var mirror := Vector2(side, 1.0)
+		for i in points.size():
+			var tangent := ((points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) * mirror).normalized()
+			var edge := Vector2(-tangent.y, tangent.x) * 0.043
+			strip.append(points[i] * mirror + edge)
+			strip.append(points[i] * mirror - edge)
+		for i in points.size() - 1:
+			var index := i * 2
+			for vertex in [index, index + 2, index + 1, index + 1, index + 2, index + 3]:
+				motif.set_normal(Vector3.BACK)
+				motif.add_vertex(Vector3(strip[vertex].x, strip[vertex].y, 0))
+	_mesh(motif.commit(), at + Vector3(0, 0, 0.129), color, false)
+	_diamond(at + Vector3(0, 0.19, 0.134), 0.24, Color("#b8825e"))
+	for side in [-1.0, 1.0]:
+		_diamond(at + Vector3(side * 0.78, -0.28, 0.134), 0.11, color)
+
+
+func _lamp_model(at: Vector3) -> void:
+	_cylinder(at + Vector3(0, 0.045, 0), 0.25, 0.28, 0.09, MAPLE)
+	_rod(at + Vector3(0, 0.07, 0), at + Vector3(0, 0.69, 0), 0.044, Color("#ad8261"))
+	_cylinder(at + Vector3(0, 0.70, 0), 0.27, 0.43, 0.47, Color("#ffdd9c"))
+	_lamp = OmniLight3D.new()
+	_lamp.position = at + Vector3(0, 0.40, 0.29)
+	_lamp.light_color = Color("#ffc385")
+	_lamp.omni_range = 4.2
+	add_child(_lamp)
+
+
+func _rug(at: Vector3, color: Color) -> void:
+	var rug := _cylinder(at, 0.5, 0.497, 0.052, color, 64)
+	rug.scale = Vector3(6.55, 1.0, 4.60)
+	var stitch := TorusMesh.new()
+	stitch.inner_radius = 0.456
+	stitch.outer_radius = 0.462
+	stitch.rings = 64
+	stitch.ring_segments = 6
+	var border := _mesh(stitch, at + Vector3(0, 0.028, 0), color.lightened(0.35), false)
+	border.scale = Vector3(6.55, 0.68, 4.60)
+
+
+func _build_lights() -> void:
+	var world_light := WorldEnvironment.new()
+	_environment = Environment.new()
+	_environment.background_mode = Environment.BG_COLOR
+	_environment.background_color = Color("#f7edda")
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world_light.environment = _environment
+	add_child(world_light)
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-59, -38, 0)
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 31.0
+	_sun.shadow_bias = 0.045
+	_sun.shadow_normal_bias = 0.65
+	_sun.shadow_blur = 2.4
+	_sun.shadow_opacity = 0.67
+	add_child(_sun)
+	_apply_light(0.0)
+
+
+func _apply_light(night: float) -> void:
+	_night = night
+	_sun.light_color = Color("#fff9ee").lerp(Color("#b6c3f6"), night)
+	_sun.light_energy = lerpf(0.145, 0.135, night)
+	_environment.ambient_light_color = Color("#fff8ee").lerp(Color("#aeb9e4"), night)
+	_environment.ambient_light_energy = lerpf(0.57, 0.53, night)
+	_sky.albedo_color = Color("#9bc4cb").lerp(Color("#566994"), night)
+	if is_instance_valid(_lamp):
+		_lamp.light_energy = night * 1.08
+
+
+func _mesh(geometry: Mesh, at: Vector3, color: Color, shadows := true) -> MeshInstance3D:
+	if not _materials.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.85
+		material.metallic_specular = 0.20
+		_materials[color] = material
+	var node := MeshInstance3D.new()
+	node.mesh = geometry
+	node.material_override = _materials[color]
+	node.position = at
+	if not shadows:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+
+func _block(at: Vector3, dimensions: Vector3, color: Color, radius := 0.0, shadows := true) -> MeshInstance3D:
+	var bevel := minf(radius, minf(dimensions.x, minf(dimensions.y, dimensions.z)) * 0.48)
+	var key := Vector4(dimensions.x, dimensions.y, dimensions.z, bevel)
+	if not _beveled_meshes.has(key):
+		if bevel > 0.0:
+			_beveled_meshes[key] = _round_box(dimensions, bevel)
+		else:
+			var box := BoxMesh.new()
+			box.size = dimensions
+			_beveled_meshes[key] = box
+	return _mesh(_beveled_meshes[key], at, color, shadows)
+
+
+func _ball(at: Vector3, dimensions: Vector3, color: Color, shadows := true) -> MeshInstance3D:
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.50
+	sphere.height = 1.0
+	sphere.radial_segments = 24
+	sphere.rings = 12
+	var node := _mesh(sphere, at, color, shadows)
+	node.scale = dimensions
+	return node
+
+
+func _cylinder(at: Vector3, top: float, bottom: float, height: float, color: Color, segments := 28) -> MeshInstance3D:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = top
+	cylinder.bottom_radius = bottom
+	cylinder.height = height
+	cylinder.radial_segments = segments
+	cylinder.rings = 0
+	return _mesh(cylinder, at, color)
+
+
+func _rod(from: Vector3, to: Vector3, radius: float, color: Color) -> void:
+	var direction := to - from
+	var rod := _cylinder((from + to) * 0.5, radius, radius, direction.length(), color, 14)
+	rod.quaternion = Quaternion(Vector3.UP, direction.normalized())
+
+
+func _round_box(dimensions: Vector3, radius: float) -> ArrayMesh:
+	# Sample the six faces of a box and round their edges around an inset core.
+	var half := dimensions * 0.5
+	var core := half - Vector3.ONE * radius
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var first := 0
+	for normal: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+		var horizontal := Vector3.FORWARD if absf(normal.x) > 0.5 else Vector3.RIGHT
+		var vertical := normal.cross(horizontal)
+		var columns := _bevel_steps((half * horizontal).length(), radius)
+		var rows := _bevel_steps((half * vertical).length(), radius)
+		for y in rows:
+			for x in columns:
+				var raw := half * normal + horizontal * x + vertical * y
+				var inside := raw.clamp(-core, core)
+				var outward := (raw - inside).normalized()
+				surface.set_normal(outward)
+				surface.add_vertex(inside + outward * radius)
+		var stride := columns.size()
+		for row in rows.size() - 1:
+			for column in stride - 1:
+				var index := first + row * stride + column
+				for vertex in [index, index + stride, index + 1, index + 1, index + stride, index + stride + 1]:
+					surface.add_index(vertex)
+		first += rows.size() * stride
+	return surface.commit()
+
+
+func _bevel_steps(half: float, radius: float) -> PackedFloat32Array:
+	return PackedFloat32Array([
+		-half, -half + radius * 0.35, -half + radius * 0.68, -half + radius,
+		half - radius, half - radius * 0.68, half - radius * 0.35, half,
+	])

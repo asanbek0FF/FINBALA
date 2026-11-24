@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#121c15">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>FINBALA</title>
+  <link rel="icon" type="image/png" href="index.icon.png">
+  <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+  <link rel="manifest" href="finbala.webmanifest">
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #121c15; color: #f2e8cb; font: 16px system-ui, sans-serif }
+    [hidden] { display: none !important }
+    #screen {
+      position: fixed; inset: 0; height: 100%; height: 100dvh; overflow: hidden;
+      --safe-top: max(env(safe-area-inset-top, 0px), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)));
+      --safe-right: max(env(safe-area-inset-right, 0px), calc(var(--tg-safe-area-inset-right, 0px) + var(--tg-content-safe-area-inset-right, 0px)));
+      --safe-bottom: max(env(safe-area-inset-bottom, 0px), calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px)));
+      --safe-left: max(env(safe-area-inset-left, 0px), calc(var(--tg-safe-area-inset-left, 0px) + var(--tg-content-safe-area-inset-left, 0px)));
+    }
+    #safe-area { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); visibility: hidden; pointer-events: none }
+    #canvas { display: block; width: 100%; height: 100%; outline: 0; touch-action: none }
+    #loading, #rotate {
+      position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center;
+      gap: clamp(.4rem, 2dvh, .9rem);
+      padding: max(12px, var(--safe-top)) max(16px, var(--safe-right)) max(12px, var(--safe-bottom)) max(16px, var(--safe-left));
+      text-align: center; background: radial-gradient(ellipse at 50% 40%, #304331 0%, #18261a 44%, #101812 78%);
+    }
+    #loading { transition: opacity .3s ease }
+    #loading.is-loaded { opacity: 0; pointer-events: none }
+    .brand-mark { position: relative; height: clamp(68px, 36dvh, 215px); aspect-ratio: 234 / 365 }
+    .is-loading .brand-mark { animation: reveal-mark 1.3s cubic-bezier(.2,.7,.23,1) both }
+    .brand-mark img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 12px 15px #08150bc0) }
+    @supports (mask-image: url("finbala-logo.svg")) or (-webkit-mask-image: url("finbala-logo.svg")) {
+      .is-loading .brand-mark::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(115deg, transparent 39%, #f7edaad9 50%, transparent 61%) 100% 0 / 300% 100%;
+        -webkit-mask: url("finbala-logo.svg") center / contain no-repeat;
+        mask: url("finbala-logo.svg") center / contain no-repeat;
+        animation: sweep-light 1s .48s ease-out both;
+      }
+    }
+    #loading h1 { margin: 0; padding-inline-start: .22em; font-size: clamp(25px, 8dvh, 49px); font-weight: 850; letter-spacing: .22em }
+    .is-loading h1 { animation: reveal-title .8s .34s ease-out both }
+    #message { margin: 0; max-width: 27rem; color: #d5d8c5; font-size: .9rem; line-height: 1.4 }
+    progress { width: min(200px, 56vw); height: 5px; accent-color: #bcce9a }
+    #reload { background: #ede1c7; color: #26352a; border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 700 }
+    #rotate { z-index: 3; gap: 1.4rem }
+    #rotate p { margin: 0; font-size: clamp(1.15rem, 5vw, 1.6rem); font-weight: 700 }
+    .phone { width: 33px; height: 57px; border: 2px solid #cdd5b2; border-radius: 8px; transform: rotate(-90deg); animation: turn-phone 1s .21s ease-in-out both }
+    .phone::after { content: ""; display: block; width: 11px; height: 2px; margin: 5px auto; border-radius: 2px; background: #cdd5b2 }
+    #fullscreen {
+      position: absolute; z-index: 2; left: calc(var(--safe-left) + 6px); bottom: calc(var(--safe-bottom) + 6px);
+      display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+      border: 0; border-radius: 12px; color: #f2e8cb; background: #24372de8; cursor: pointer;
+    }
+    #fullscreen::before {
+      content: ""; width: 17px; height: 17px;
+      background: linear-gradient(currentColor 0 0) left top / 6px 2px, linear-gradient(currentColor 0 0) left top / 2px 6px,
+        linear-gradient(currentColor 0 0) right top / 6px 2px, linear-gradient(currentColor 0 0) right top / 2px 6px,
+        linear-gradient(currentColor 0 0) left bottom / 6px 2px, linear-gradient(currentColor 0 0) left bottom / 2px 6px,
+        linear-gradient(currentColor 0 0) right bottom / 6px 2px, linear-gradient(currentColor 0 0) right bottom / 2px 6px;
+      background-repeat: no-repeat;
+    }
+    @keyframes reveal-mark {
+      from { opacity: 0; transform: scale(1.32) rotate(-8deg); filter: blur(10px) brightness(.6) }
+      to { opacity: 1; transform: scale(1) rotate(0); filter: blur(0) brightness(1) }
+    }
+    @keyframes sweep-light { from { background-position: 100% 0 } to { background-position: 0% 0 } }
+    @keyframes reveal-title { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
+    @keyframes turn-phone { from { transform: rotate(0) } to { transform: rotate(-90deg) } }
+    @media (prefers-reduced-motion: reduce) {
+      .is-loading .brand-mark, .is-loading h1, .phone { animation: none }
+      .is-loading .brand-mark::after { display: none }
+      #loading { transition: none }
+    }
+  </style>
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="index.js"></script>
+</head>
+<body>
+  <main id="screen">
+    <canvas id="canvas" aria-label="Игра FINBALA">Для игры нужен браузер с WebGL 2.</canvas>
+    <div id="safe-area" aria-hidden="true"></div>
+    <section id="loading" class="is-loading" aria-live="polite">
+      <div class="brand-mark"><img src="finbala-logo.svg" alt=""></div>
+      <h1>FINBALA</h1>
+      <p id="message">Загружается игра</p>
+      <progress id="progress" aria-label="Загрузка игры"></progress>
+      <button id="reload" type="button" hidden>Попробовать снова</button>
+    </section>
+    <section id="rotate" aria-live="polite" hidden>
+      <span class="phone" aria-hidden="true"></span>
+      <p>Поверни телефон боком</p>
+    </section>
+    <button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран" hidden></button>
+  </main>
+  <script>
+    const config = {"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 4317692, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+    const engineUrl = new URL("index.wasm", location.href);
+    const fetchFile = window.fetch.bind(window);
+
+    window.fetch = async (resource, options) => {
+      const path = resource instanceof Request ? resource.url : resource;
+      const url = new URL(path, location.href);
+      if (url.href !== engineUrl.href) return fetchFile(resource, options);
+      const compressed = await fetchFile(new URL("index.wasm.gz", location.href), options);
+      if (!compressed.ok) return compressed;
+      const buffer = await compressed.arrayBuffer();
+      const magic = new Uint8Array(buffer, 0, 2);
+      const body = magic[0] === 0x1f && magic[1] === 0x8b
+        ? new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))
+        : buffer;
+      return new Response(body, {
+        headers: { "Content-Type": "application/wasm", "Content-Length": config.fileSizes["index.wasm"] },
+      });
+    };
+
+    const canvas = document.getElementById("canvas");
+    const safeArea = document.getElementById("safe-area");
+    const loading = document.getElementById("loading");
+    const progress = document.getElementById("progress");
+    const message = document.getElementById("message");
+    const reload = document.getElementById("reload");
+    const rotate = document.getElementById("rotate");
+    const fullscreen = document.getElementById("fullscreen");
+    const phonePortrait = matchMedia("(orientation: portrait) and (any-pointer: coarse)");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const standalone = matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
+    const isFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement || miniApp?.isFullscreen;
+    const screenMargins = { x: 0, y: 0 };
+    window.finbalaScreenMargins = screenMargins;
+
+    let miniApp;
+    let canExpandMiniApp = false;
+    let didExpandMiniApp = false;
+    let started = false;
+    let game;
+    reload.addEventListener("click", () => location.reload());
+
+    function resizeCanvas() {
+      const box = canvas.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(box.width * density);
+      const height = Math.round(box.height * density);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+
+      const safe = safeArea.getBoundingClientRect();
+      const x = Math.max(0, safe.left - box.left, box.right - safe.right) / box.width;
+      const y = Math.max(0, safe.top - box.top, box.bottom - safe.bottom) / box.height;
+      if (screenMargins.x === x && screenMargins.y === y) return;
+      screenMargins.x = x;
+      screenMargins.y = y;
+      window.dispatchEvent(new Event("finbala-safe-area"));
+    }
+
+    function browserFullscreen() {
+      if (document.fullscreenEnabled) return document.documentElement.requestFullscreen;
+      if (document.webkitFullscreenEnabled) return document.documentElement.webkitRequestFullscreen;
+    }
+
+    function updateFullscreenButton() {
+      fullscreen.hidden = !loading.hidden || phonePortrait.matches || isFullscreen() ||
+        standalone.matches || navigator.standalone || !(canExpandMiniApp || browserFullscreen());
+      resizeCanvas();
+    }
+
+    fullscreen.addEventListener("click", async () => {
+      if (canExpandMiniApp) {
+        miniApp.requestFullscreen();
+      } else {
+        try {
+          await browserFullscreen()?.call(document.documentElement, { navigationUI: "hide" });
+        } catch (error) {
+          console.warn("Fullscreen request rejected", error);
+        }
+      }
+    });
+
+    function startGame() {
+      started = true;
+      loading.classList.add("is-loading");
+      if (typeof Engine === "undefined" || Engine.getMissingFeatures({ threads: false }).length) {
+        progress.hidden = true;
+        message.textContent = "Для игры нужны WebGL 2 и WebAssembly. Обнови браузер и попробуй ещё раз.";
+        reload.hidden = false;
+        return;
+      }
+      game = new Engine(config);
+      const splashStart = performance.now();
+      game.startGame({
+        canvas,
+        onProgress: (loaded, total) => {
+          if (total > 0) {
+            progress.max = total;
+            progress.value = loaded;
+          }
+        },
+      }).then(async () => {
+        if (!reducedMotion.matches) {
+          await new Promise(resolve => setTimeout(resolve, Math.max(0, 1450 - (performance.now() - splashStart))));
+          loading.classList.add("is-loaded");
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        loading.hidden = true;
+        updateFullscreenButton();
+        if (!phonePortrait.matches) canvas.focus({ preventScroll: true });
+      }).catch(error => {
+        console.error(error);
+        message.textContent = "Игра не загрузилась. Проверь интернет и попробуй ещё раз.";
+        progress.hidden = true;
+        reload.hidden = false;
+      });
+    }
+
+    function updateOrientation() {
+      const portrait = phonePortrait.matches;
+      rotate.hidden = !portrait;
+      loading.inert = portrait;
+      canvas.inert = portrait;
+      if (portrait && !started) loading.classList.remove("is-loading");
+      if (portrait) canvas.blur();
+      updateFullscreenButton();
+      if (portrait) return;
+      if (canExpandMiniApp && !didExpandMiniApp && !miniApp.isFullscreen) {
+        didExpandMiniApp = true;
+        miniApp.requestFullscreen();
+      }
+      if (!started) startGame();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const app = window.Telegram?.WebApp;
+      if (app?.initData) {
+        miniApp = app;
+        app.ready();
+        app.expand();
+        app.setHeaderColor?.("#121c15");
+        app.setBackgroundColor?.("#121c15");
+        canExpandMiniApp = Boolean(app.isVersionAtLeast?.("8.0") && app.requestFullscreen);
+        app.onEvent("fullscreenChanged", updateFullscreenButton);
+        app.onEvent("fullscreenFailed", () => {
+          canExpandMiniApp = false;
+          updateFullscreenButton();
+        });
+        app.onEvent("safeAreaChanged", resizeCanvas);
+        app.onEvent("contentSafeAreaChanged", resizeCanvas);
+      }
+      const observer = new ResizeObserver(resizeCanvas);
+      observer.observe(canvas);
+      observer.observe(safeArea);
+      window.addEventListener("resize", resizeCanvas);
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+      phonePortrait.addEventListener("change", updateOrientation);
+      updateOrientation();
+    });
+    window.addEventListener("pagehide", event => {
+      if (!event.persisted) game?.requestQuit?.();
+    });
+  </script>
+</body>
+</html>

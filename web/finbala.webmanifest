@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "FINBALA",
+  "short_name": "FINBALA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#121c15",
+  "theme_color": "#121c15",
+  "icons": [{"src": "index.apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]
+}

@@ -1,0 +1,90 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/intro.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/finbala-logo.svg" id="2"]
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+offsets = PackedFloat32Array(0, 0.52, 1)
+colors = PackedColorArray(0.188, 0.263, 0.192, 1, 0.094, 0.149, 0.102, 1, 0.063, 0.094, 0.071, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+fill = 1
+fill_from = Vector2(0.5, 0.4)
+fill_to = Vector2(0.95, 0.9)
+
+[sub_resource type="Shader" id="Shader_light"]
+code = "shader_type canvas_item;
+
+uniform float light = -0.15;
+
+void fragment() {
+	float gleam = 1.0 - smoothstep(0.0, 0.14, abs(UV.x + UV.y * 0.35 - light));
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.97, 0.93, 0.67), gleam * 0.65);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
+shader = SubResource("Shader_light")
+shader_parameter/light = -0.15
+
+[node name="Intro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_glow")
+expand_mode = 1
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Brand" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Mark" type="Control" parent="Center/Brand"]
+custom_minimum_size = Vector2(234, 327)
+layout_mode = 2
+
+[node name="Logo" type="TextureRect" parent="Center/Brand/Mark"]
+material = SubResource("ShaderMaterial_light")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Brand"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.91, 0.796, 1)
+theme_override_font_sizes/font_size = 48
+text = "F I N B A L A"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="Center/Brand"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.835, 0.847, 0.773, 1)
+theme_override_font_sizes/font_size = 23
+text = "Загружается игра"
+horizontal_alignment = 1

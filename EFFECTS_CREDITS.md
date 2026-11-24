@@ -1,0 +1,4 @@
+# Эффекты FINBALA
+
+- Формы сердца, вспышки, искры и кольца взяты из Particle Pack от Kenney. Текстуры обрезаны, уменьшены и окрашиваются в Godot. Исходные файлы: `symbol_01.png`, `star_04.png`, `magic_05.png`, `circle_02.png`. [Kenney Particle Pack](https://kenney.nl/assets/particle-pack) · [пакет для Godot](https://github.com/Calinou/kenney-particle-pack) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Звуки нажатия, перехода, повторной попытки, покупки, накопления и заботы взяты из Interface Sounds от Kenney. Они переведены в WAV и смягчены по громкости и тону. Исходные файлы: `click_001.ogg`, `select_002.ogg`, `question_002.ogg`, `confirmation_001.ogg`, `confirmation_004.ogg`, `question_004.ogg`. [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
