@@ -4,6 +4,9 @@ const UI = preload("res://scripts/arcade_ui.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const CozyRoom = preload("res://scripts/cozy_room.gd")
 const LessonNotebook = preload("res://scripts/lesson_notebook.gd")
+const TieFace = preload("res://scripts/tie_face.gd")
+const TieNotebook = preload("res://scripts/tie_notebook.gd")
+const TieGuides = preload("res://scripts/tie_guides.gd")
 const FRAME := Rect2(0, 0, 1440, 900)
 const SEASONS := ["Весна", "Лето", "Осень", "Зима"]
 const ITEMS := {
@@ -41,6 +44,7 @@ var pending_deer_reaction := ""
 var map_chapter := 0
 var lesson_index := 0
 var practice := false
+var reviewing := false
 var phase := "read"
 var question: Dictionary = {}
 var answer_order: Array = []
@@ -50,6 +54,9 @@ var feedback := ""
 var toast_sequence := 0
 var page_tween: Tween
 var lesson_notebook: Control
+var tie_button: Button
+var tie_face: Control
+var tie_notebook: Control
 var leaving_lesson := false
 var screen_content: Control
 var screen_frame := FRAME
@@ -105,6 +112,11 @@ func _safe_area_changed(_args: Array) -> void:
 	_layout_screen()
 
 
+func _process(_delta: float) -> void:
+	if is_instance_valid(tie_button) and is_instance_valid(stage):
+		_place_neck_tie()
+
+
 func _layout_screen() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -158,10 +170,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if leaving_lesson or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_ESCAPE:
-		if overlay.get_child_count() > 0:
+		if is_instance_valid(tie_notebook):
+			tie_notebook.close_lesson()
+		elif overlay.get_child_count() > 0:
 			clear(overlay)
 		elif page != "home":
 			navigate("home")
+		get_viewport().set_input_as_handled()
 		return
 	if page == "lesson" and phase == "quiz" and overlay.get_child_count() == 0:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_3:
@@ -231,9 +246,12 @@ func open_page(target: String, animate: bool = true) -> void:
 		effects.set_reduced_motion(not ui.motion)
 	clear(body, stage if preserve_stage else null)
 	lesson_notebook = null
+	tie_button = null
+	tie_face = null
 	clear(hud)
 	clear(navigation)
 	clear(overlay)
+	tie_notebook = null
 	if not preserve_stage:
 		stage = null
 	match page:
@@ -243,6 +261,7 @@ func open_page(target: String, animate: bool = true) -> void:
 		"shop": make_shop()
 		"bank": make_bank()
 		"settings": make_settings()
+	make_tie_button()
 	if page == "home" and not resting and not pending_deer_reaction.is_empty():
 		stage_react(pending_deer_reaction)
 		show_effect(pending_deer_reaction, Vector2(735, 479))
@@ -399,6 +418,88 @@ func make_stage(room_id: String) -> void:
 	stage.fit_screen(screen_frame, FRAME.size.y)
 
 
+func make_tie_button() -> void:
+	if resting:
+		return
+	var on_deer := is_instance_valid(stage)
+	var bounds := Rect2(1069, 695, 268, 61) if page == "bank" else Rect2(902, 650, 297, 64)
+	tie_button = ui.button(body, "", bounds, open_tie_mentor, UI.MINT)
+	tie_button.tooltip_text = "Галстук-наставник"
+	tie_button.accessibility_name = "Открыть подсказку галстука-наставника"
+	tie_face = TieFace.new()
+	tie_face.reduced_motion = not ui.motion
+	ui.place(tie_button, tie_face, Rect2(13, 8, 38, 45))
+	if on_deer:
+		for status in ["normal", "hover", "pressed"]:
+			tie_button.add_theme_stylebox_override(status, StyleBoxEmpty.new())
+		_place_neck_tie()
+	else:
+		ui.label(tie_button, "Галстук-наставник", Rect2(62, 0, bounds.size.x - 73, bounds.size.y),
+			20, UI.GREEN, true)
+
+
+func _place_neck_tie() -> void:
+	var art: Rect2 = stage.tie_bounds()
+	tie_button.visible = art.has_area() and is_inside_tree()
+	if not tie_button.visible:
+		return
+	var hit_size := art.size.max(Vector2(54, 62))
+	tie_button.position = art.get_center() - hit_size * 0.5
+	tie_button.size = hit_size
+	tie_button.pivot_offset = hit_size * 0.5
+	tie_face.position = (hit_size - art.size) * 0.5
+	tie_face.size = art.size
+
+
+func open_tie_mentor() -> void:
+	if resting or leaving_lesson or overlay.get_child_count() > 0:
+		return
+	var context: Dictionary = TieGuides.get_guide(page, shop_tab)
+	var source := ""
+	var finish: Callable = Callable()
+	var action_text := "Понятно"
+	if page == "lesson" and not question.is_empty():
+		context = {"title": state.lessons[lesson_index].title, "steps": question.get("steps", [])}
+		source = str(question.get("source", ""))
+		if phase == "read":
+			finish = open_quiz
+			action_text = "К тесту"
+		elif phase == "quiz":
+			action_text = "К задаче"
+	elif page == "map" and not state.lessons.is_empty():
+		var next := mini(state.completed, state.lessons.size() - 1)
+		var next_lesson: Dictionary = state.lessons[next]
+		context = {"title": next_lesson.title, "steps": next_lesson.get("steps", [])}
+		source = str(next_lesson.get("source", ""))
+		if state.completed < state.lessons.size():
+			finish = start_lesson.bind(next, false)
+			action_text = "Открыть урок"
+	var steps: Array = context.get("steps", [])
+	if steps.is_empty():
+		return
+	var origin := Vector2(1140, 500)
+	if is_instance_valid(tie_button) and tie_button.visible:
+		origin = tie_button.position + tie_face.position + tie_face.size * 0.5
+	var previous_focus := get_viewport().gui_get_focus_owner()
+	if previous_focus:
+		previous_focus.release_focus()
+	sound("click")
+	tie_notebook = TieNotebook.new()
+	overlay.add_child(tie_notebook)
+	tie_notebook.show_lesson(self, context.title, steps, source, origin, action_text,
+		_tie_notebook_closed.bind(previous_focus), finish)
+
+
+func _tie_notebook_closed(previous_focus: Control) -> void:
+	# Remove immediately so the test and other screen actions can resume this frame.
+	if is_instance_valid(tie_notebook):
+		overlay.remove_child(tie_notebook)
+		tie_notebook.queue_free()
+		tie_notebook = null
+	if is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree():
+		previous_focus.grab_focus()
+
+
 func stage_react(kind: String) -> void:
 	if is_instance_valid(stage):
 		stage.react(kind)
@@ -452,16 +553,21 @@ func claim_map_bonus() -> void:
 func start_lesson(index: int, alternate: bool) -> void:
 	if index < 0 or index >= state.lessons.size():
 		return
-	if resting or (not alternate and state.energy < GameState.STUDY_ENERGY):
+	var is_review := not alternate and index < state.completed
+	var is_new := not alternate and not is_review
+	if resting or index > state.completed or (alternate and index >= state.completed):
+		return
+	if is_new and state.energy < GameState.STUDY_ENERGY:
 		if page != "home":
 			open_page("home")
 		notify_player("Перед уроком можно поспать дома.", UI.LILAC)
 		return
-	if not alternate and (state.hp < 5 or state.food < 5):
+	if is_new and (state.hp < GameState.STUDY_MIN or state.food < GameState.STUDY_MIN):
 		open_page("home")
 		return
 	lesson_index = index
 	practice = alternate
+	reviewing = is_review
 	phase = "read"
 	feedback = ""
 	rejected.clear()
@@ -503,14 +609,19 @@ func submit_answer(slot: int) -> void:
 		return
 	var first_try := rejected.is_empty()
 	var previous_best: int = state.best_streak
-	result = state.finish_practice(lesson_index, rejected.is_empty()) if practice else state.finish_lesson(lesson_index, rejected.is_empty())
+	if reviewing:
+		result = {"ok": true, "reward": 0}
+	elif practice:
+		result = state.finish_practice(lesson_index, first_try)
+	else:
+		result = state.finish_lesson(lesson_index, first_try)
 	if not result.get("ok", false):
 		notify_player(result.get("message", "Не удалось завершить урок."), UI.PINK)
 		return
 	phase = "done"
 	var beat := "first_try" if first_try else "correct_retry"
 	var cue := "correct" if first_try else "reward"
-	if not practice:
+	if not practice and not reviewing:
 		if state.completed == state.lessons.size():
 			beat = "finish"
 			cue = "finish"

@@ -12,6 +12,9 @@ const BED_EDGE := Vector3(-4.61, 0, 0.46)
 const BED_SPOT := Vector3(-4.61, 1.07, -0.73)
 const BED_TILT := Vector3(-1.38, 0.0, 0.0)
 const BED_SCALE := Vector3.ONE * 0.76
+const TIE_KNOT := Vector3(0.045, 1.89, 0.83)
+const TIE_TIP := Vector3(0.045, 1.24, 0.86)
+const TIE_TIP_AT_DESK := Vector3(0.045, 1.45, 0.86)
 const STUDY_GESTURES := ["ears", "look_around", "curiosity", "little_wave", "wink"]
 const GESTURES := {
 	"ears": 1.05, "look_around": 2.62, "stretch": 2.26, "sway": 2.8,
@@ -183,6 +186,22 @@ func pet_bounds() -> Rect2:
 	var height := maxf(105.0, feet.y - head.y)
 	var width := height * 0.90
 	return Rect2(position + Vector2(head.x - width * 0.5, head.y - 8), Vector2(width, height + 19))
+
+
+func tie_bounds() -> Rect2:
+	if not is_instance_valid(_puppet) or _asleep or _bed_transition:
+		return Rect2()
+	var knot := _puppet.to_global(TIE_KNOT)
+	var tip := _puppet.to_global(TIE_TIP_AT_DESK if _room_id == "study" else TIE_TIP)
+	var facing := _puppet.global_basis.z.normalized().dot((_camera.global_position - knot).normalized())
+	if facing < 0.32:
+		return Rect2()
+	var viewport_scale := _viewport_scale()
+	var top := position + _camera.unproject_position(knot) * viewport_scale
+	var bottom := position + _camera.unproject_position(tip) * viewport_scale
+	var height := maxf(36.0, bottom.distance_to(top) * 1.23)
+	var width := height * 0.84 * lerpf(0.58, 1.0, facing)
+	return Rect2(Vector2(top.x - width * 0.5, top.y), Vector2(width, height))
 
 
 func walk_to_floor(point: Vector2) -> void:
