@@ -25,6 +25,7 @@ const BERRY := Color("#ee9cba")
 var kind := ""
 var step := 0
 var card := 0
+var practice_variant := false
 
 
 func _draw() -> void:
@@ -46,9 +47,15 @@ func _draw() -> void:
 		"cards":
 			_cards()
 		"car":
-			_car()
+			if practice_variant:
+				_album()
+			else:
+				_car()
 		"cake":
-			_cake()
+			if practice_variant:
+				_cookie()
+			else:
+				_cake()
 		"reverse":
 			_reverse()
 		"pencils":
@@ -93,16 +100,19 @@ func _elevator() -> void:
 
 
 func _sticks() -> void:
-	var lengths := [48.0] if card == 0 and step == 0 else [12.0, 12.0, 12.0]
-	for i in lengths.size():
-		var x := -24.0 + i * 18.0
-		var left := Vector2(x, 9 - i * 3)
-		var right := left + Vector2(lengths[i], -lengths[i] * 0.32)
+	if card == 0 and step == 0:
+		_line(Vector2(-24, 9), Vector2(24, -7), INK, 6.8)
+		_line(Vector2(-24, 9), Vector2(24, -7), HONEY, 4.0)
+		return
+	var pieces := 4 if practice_variant else 3
+	var piece_length := 48.0 / pieces
+	var gap := 4.0
+	var start := -(48.0 + (pieces - 1) * gap) / 2.0
+	for i in pieces:
+		var left := Vector2(start + i * (piece_length + gap), 9 - i * 4)
+		var right := left + Vector2(piece_length, -piece_length * 0.32)
 		_line(left, right, INK, 6.8)
-		_line(left, right, HONEY, 4.0)
-	if lengths.size() > 1:
-		_line(Vector2(-12, -11), Vector2(-8, -17), BERRY, 2.7)
-		_line(Vector2(-3, -9), Vector2(3, -13), BERRY, 2.7)
+		_line(left, right, HONEY if i == 0 else MINT, 4.0)
 
 
 func _circles() -> void:
@@ -118,20 +128,28 @@ func _circles() -> void:
 
 
 func _wheel() -> void:
-	_line(Vector2(0, 1), Vector2(-13, 22))
-	_line(Vector2(0, 1), Vector2(13, 22))
-	_line(Vector2(-18, 22), Vector2(18, 22))
-	draw_circle(Vector2(0, -3), 15.5, PLUM, false, 2.8, true)
-	for i in range(8):
-		var at := Vector2(0, -3) + Vector2.RIGHT.rotated(i * TAU / 8.0) * 15.3
-		_line(Vector2(0, -3), at, Color("#9a7ebb"), 1.1)
+	var center := Vector2(0, -2)
+	_line(center, Vector2(-12, 22))
+	_line(center, Vector2(12, 22))
+	_line(Vector2(-17, 22), Vector2(17, 22))
+	draw_circle(center, 17.0, PLUM, false, 1.9, true)
+	var cabin_count := 13 if practice_variant else 17
+	var other_end := 5 if practice_variant else 7
+	for i in cabin_count:
+		var angle := i * TAU / cabin_count - PI * 0.5
+		var at := center + Vector2.RIGHT.rotated(angle) * 17.5
+		var endpoint := i == 0 or i == other_end
 		var tint := Color("#fff6df")
 		if i == 0:
-			tint = BERRY
-		elif i == 3:
-			tint = Color("#82c8f4")
-		draw_circle(at, 4.0 if i == (3 if card == 1 else 0) else 3.2, tint, true, -1.0, true)
-	draw_circle(Vector2(0, -3), 3.2, HONEY, true, -1.0, true)
+			tint = Color("#66c78c") if practice_variant else Color("#dc5971")
+		elif i == other_end:
+			tint = Color("#f8cf48") if practice_variant else Color("#57a9ee")
+		elif step == 1 and (card == 2 or (card == 0 and i < other_end) or (card == 1 and i > other_end)):
+			tint = PLUM
+		var radius := 3.0 if endpoint else 2.0
+		draw_circle(at, radius, tint, true, -1.0, true)
+		draw_circle(at, radius, INK, false, 0.65, true)
+	draw_circle(center, 2.7, HONEY, true, -1.0, true)
 
 
 func _cards() -> void:
@@ -152,6 +170,14 @@ func _car() -> void:
 		draw_circle(Vector2(x, 12), 2.2, PLUM, true, -1.0, true)
 
 
+func _album() -> void:
+	_rect(Rect2(-20, -13, 44, 31), Color("#fffdfb"))
+	_rect(Rect2(-24, -17, 44, 31), MINT)
+	_line(Vector2(-17, -15), Vector2(-17, 12), INK, 1.6)
+	_rect(Rect2(-10, -10, 23, 15), Color("#fffdfb"))
+	_polygon([Vector2(-9, 4), Vector2(-2, -4), Vector2(4, 0), Vector2(8, -5), Vector2(12, 4)], PLUM)
+
+
 func _cake() -> void:
 	_polygon([Vector2(-16, -3), Vector2(16, -3), Vector2(11, 17), Vector2(-11, 17)], HONEY)
 	for x in [-7, 0, 7]:
@@ -160,6 +186,13 @@ func _cake() -> void:
 	draw_circle(Vector2(11, -6), 7.0, BERRY, true, -1.0, true)
 	draw_circle(Vector2(0, -9), 11.5, BERRY, true, -1.0, true)
 	draw_circle(Vector2(1, -18), 4.0, Color("#db678e"), true, -1.0, true)
+
+
+func _cookie() -> void:
+	draw_circle(Vector2.ZERO, 18.0, HONEY, true, -1.0, true)
+	draw_circle(Vector2.ZERO, 18.0, INK, false, 1.6, true)
+	for at in [Vector2(-9, -4), Vector2(2, -10), Vector2(9, -2), Vector2(-5, 8), Vector2(6, 9)]:
+		draw_circle(at, 2.4, INK, true, -1.0, true)
 
 
 func _reverse() -> void:

@@ -17,6 +17,7 @@ var _ui := UI.new()
 var _steps: Array
 var _index := 0
 var _story := ""
+var _story_variant := false
 var _action_text: String
 var _on_close: Callable
 var _on_finish: Callable
@@ -44,6 +45,7 @@ func show_lesson(game: Variant, title: String, steps: Array, source: String, ori
 	_game = game
 	_steps = steps if not steps.is_empty() else [{"title": title}]
 	_story = StorySticker.TOPICS.get(title, "")
+	_story_variant = source.ends_with(" · вариант")
 	_action_text = action_text if not action_text.is_empty() else "Готово"
 	_on_close = on_close
 	_on_finish = on_finish
@@ -279,10 +281,6 @@ func _draw_figures(figures: Array, icons: Array, fallback: String) -> void:
 		_ui.label(card, caption, Rect2(8, inset, width - 16, height - inset - 4), caption_font,
 			INK, true, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_slide_in(card, i)
-		if i % columns < columns - 1 and i + 1 < figures.size():
-			var arrow := _ui.label(_page_content, "→", Rect2(x + width, y, gap, height),
-				25, INK_GREEN, true, HORIZONTAL_ALIGNMENT_CENTER)
-			_slide_in(arrow, i + 1)
 
 
 func _slide_in(piece: Control, order: int) -> void:
@@ -338,6 +336,7 @@ func _draw_sticker(parent: Control, icon: String, bounds: Rect2, tint: Color, or
 		story.kind = _story
 		story.step = _index
 		story.card = order
+		story.practice_variant = _story_variant
 		story.mouse_filter = MOUSE_FILTER_IGNORE
 		_ui.place(parent, story, bounds)
 		return

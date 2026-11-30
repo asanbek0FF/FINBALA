@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SYMBOLS = preload("res://assets/fonts/finbala-math-symbols.ttf")
 const INK := Color("#172f29")
 const WHITE := Color("#ffffff")
 const PAGE := Color("#ebf7e7")
@@ -27,9 +28,11 @@ func _init() -> void:
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
 	font.font_weight = 500
+	font.fallbacks = [SYMBOLS]
 	bold = SystemFont.new()
 	bold.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
 	bold.font_weight = 800
+	bold.fallbacks = [SYMBOLS]
 
 
 func place(parent: Node, node: Control, box: Rect2) -> void:
