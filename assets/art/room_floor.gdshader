@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 wood_color : source_color = vec4(0.82, 0.60, 0.44, 1.0);
 varying vec2 floor_position;
@@ -21,5 +21,5 @@ void fragment() {
 	float grain = sin(floor_position.y * 22.0 + sin(floor_position.x * 1.34) * 0.48) * 0.009;
 	grain += sin(floor_position.y * 51.0 + sin(floor_position.x * 0.85) * 1.1) * 0.006;
 	ALBEDO = wood_color.rgb * (0.975 + shade * 0.053 + grain) * mix(0.89, 1.0, seam);
-	ROUGHNESS = 0.92;
+	ROUGHNESS = mix(0.91, 0.64, seam);
 }

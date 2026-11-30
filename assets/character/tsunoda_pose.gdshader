@@ -1,9 +1,10 @@
 shader_type spatial;
-render_mode unshaded, cull_back;
+render_mode diffuse_toon, specular_toon, cull_back;
 
 uniform sampler2D color_texture : source_color, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 room_tint : source_color = vec4(1.0);
+uniform float bedtime : hint_range(0.0, 1.0) = 0.0;
 uniform bool is_outline = false;
 uniform bool is_eye = false;
 uniform mat4 mesh_to_puppet;
@@ -106,10 +107,9 @@ void fragment() {
 			vec3 ink_color = mix(vec3(0.10, 0.053, 0.05), vec3(0.79, 0.30, 0.39), tongue * mouth_open * 0.66);
 			base = mix(base, ink_color, ink * expression);
 		}
-		vec3 norm = normalize(NORMAL);
-		float light = max(dot(norm, normalize(vec3(-0.46, 0.64, 0.69))), 0.0);
-		float rim = pow(1.0 - abs(norm.z), 3.0);
-		ALBEDO = (base * (0.83 + 0.18 * light) + rim * vec3(0.025, 0.028, 0.069)) * tint.rgb;
+		ALBEDO = base * tint.rgb;
 	}
 	ALBEDO *= room_tint.rgb;
+	ROUGHNESS = 0.77;
+	SPECULAR = 0.18;
 }

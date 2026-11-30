@@ -2,12 +2,26 @@ extends SubViewportContainer
 
 signal pet_moved(bounds: Rect2)
 signal bed_settled
+signal projection_changed
 
 const MODEL = preload("res://assets/character/tsunoda.glb")
 const POSE_SHADER = preload("res://assets/character/tsunoda_pose.gdshader")
 const PLATFORM_SHADER = preload("res://assets/character/tsunoda_platform.gdshader")
 const RoomSet = preload("res://scripts/room_set.gd")
-const ROOM_FOV := 33.0
+const ROOM_SHOTS := {
+	"bedroom": [Vector3(0.65, 6.10, 16.90), Vector3(-0.07, 2.52, -0.74), 33.0],
+	"wardrobe": [Vector3(6.70, 5.45, 16.15), Vector3(0.70, 2.49, -0.55), 32.0],
+	"kitchen": [Vector3(-1.70, 4.72, 16.05), Vector3(0.74, 2.40, -0.44), 33.0],
+	"care": [Vector3(5.50, 6.32, 15.98), Vector3(0.85, 2.43, -0.67), 34.0],
+	"study": [Vector3(1.85, 5.04, 16.45), Vector3(0.15, 2.52, -0.78), 33.2],
+}
+const BED_SHOT := [Vector3(-1.84, 4.69, 12.57), Vector3(-3.41, 1.91, -1.24), 30.0]
+const DETAIL_SHOTS := {
+	"wardrobe": [Vector3(6.85, 5.09, 14.97), Vector3(0.99, 2.49, -0.47), 32.0],
+	"kitchen": [Vector3(-0.79, 4.22, 14.90), Vector3(0.96, 2.34, -0.45), 32.5],
+	"care": [Vector3(6.25, 5.57, 14.82), Vector3(1.34, 2.40, -0.67), 32.8],
+	"study": [Vector3(2.68, 4.85, 15.78), Vector3(0.47, 2.54, -0.36), 32.6],
+}
 const BED_EDGE := Vector3(-4.61, 0, 0.46)
 const BED_SPOT := Vector3(-4.61, 1.07, -0.73)
 const BED_TILT := Vector3(-1.38, 0.0, 0.0)
@@ -77,6 +91,13 @@ var _pending_outfit := ""
 var _changing_outfit := false
 var _world: SubViewport
 var _camera: Camera3D
+var _reference_height := 900.0
+var _portrait := false
+var _shot_tween: Tween
+var _camera_center := Vector3.ZERO
+var _camera_fov := 33.0
+var _light_tween: Tween
+var _room_light := 0.0
 var _room: Node3D
 var _room_id := "bedroom"
 var _asleep := false
@@ -134,16 +155,15 @@ func _ready() -> void:
 	_install_pose_materials()
 
 	_camera = Camera3D.new()
-	_camera.fov = ROOM_FOV
-	_camera.position = Vector3(0.75, 6.10, 16.90)
 	_world.add_child(_camera)
-	_camera.look_at(Vector3(0.05, 2.62, -0.80))
 	_camera.current = true
 
 	_build_platform()
 	_build_room()
+	_set_camera(_room_shot())
 	_place_actor(false)
 	set_outfit(_outfit)
+	_enter_room()
 	_next_gesture = randf_range(1.75, 3.1)
 	_next_blink = randf_range(0.8, 2.0)
 
@@ -160,6 +180,10 @@ func set_room(id: String, asleep: bool) -> void:
 		_gesture_bag.clear()
 	if room_changed or sleep_changed:
 		_turn = 0.0
+		if room_changed:
+			_enter_room()
+		else:
+			_move_camera(_room_shot(), 0.80 if _asleep else 1.0)
 		_place_actor(not room_changed and not _reduced_motion)
 
 
@@ -174,9 +198,112 @@ func is_approaching_bed() -> bool:
 func fit_screen(bounds: Rect2, reference_height: float) -> void:
 	position = bounds.position
 	size = bounds.size
-	var half_fov := deg_to_rad(ROOM_FOV * 0.5)
-	_camera.fov = rad_to_deg(2.0 * atan(tan(half_fov) * size.y / reference_height))
+	_reference_height = maxf(1.0, reference_height)
+	_update_camera_projection()
+
+
+func set_portrait(enabled: bool) -> void:
+	if _portrait == enabled:
+		return
+	_portrait = enabled
+	if is_instance_valid(_camera):
+		_move_camera(_room_shot(), 0.42)
+
+
+func _room_shot(detail := false) -> Array:
+	var shot: Array = BED_SHOT if _asleep and _room_id == "bedroom" else ROOM_SHOTS[_room_id]
+	if detail and DETAIL_SHOTS.has(_room_id):
+		shot = DETAIL_SHOTS[_room_id]
+	if _portrait:
+		var center := Vector3(0.0, 2.45, -0.20)
+		match _room_id:
+			"bedroom":
+				center.x = -3.75 if _asleep else -0.30
+			"study":
+				center.x = 4.25
+				center.y = 2.73
+			_:
+				center.x = 3.48
+		if detail and _room_id in ["wardrobe", "care"]:
+			center.x += 0.66
+		var origin: Vector3 = shot[0]
+		var target: Vector3 = shot[1]
+		return [origin + (center - target) * 0.87, center, float(shot[2]) + 3.5]
+	return shot
+
+
+func _enter_room() -> void:
+	var shot := _room_shot()
+	if _reduced_motion:
+		_set_camera(shot)
+		return
+	var origin: Vector3 = shot[0]
+	_set_camera([origin + Vector3(0.25, 0.15, 0.75), shot[1], float(shot[2]) + 1.7])
+	_move_camera(shot, 0.72)
+
+
+func _move_camera(shot: Array, duration: float, return_after := -1.0) -> void:
+	if _shot_tween and _shot_tween.is_running():
+		_shot_tween.kill()
+	if _reduced_motion:
+		_set_camera(_room_shot())
+		return
+	var before := [_camera.position, _camera_center, _camera_fov]
+	_shot_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_shot_tween.tween_method(_between_shots.bind(before, shot), 0.0, 1.0, duration)
+	if return_after > 0.0:
+		_shot_tween.tween_interval(return_after)
+		_shot_tween.tween_callback(_return_camera)
+
+
+func _return_camera() -> void:
+	_shot_tween = null
+	_move_camera(_room_shot(), 0.75)
+
+
+func _between_shots(weight: float, start: Array, finish: Array) -> void:
+	var origin: Vector3 = start[0]
+	var center: Vector3 = start[1]
+	_set_camera([origin.lerp(finish[0], weight), center.lerp(finish[1], weight),
+		lerpf(start[2], finish[2], weight)])
+
+
+func _set_camera(shot: Array) -> void:
+	_camera.position = shot[0]
+	_camera_center = shot[1]
+	_camera_fov = shot[2]
+	_camera.look_at(_camera_center)
+	_update_camera_projection()
+
+
+func _update_camera_projection() -> void:
+	if not is_instance_valid(_camera) or size.y < 2.0:
+		return
+	var half_fov := deg_to_rad(_camera_fov * 0.5)
+	_camera.fov = rad_to_deg(2.0 * atan(tan(half_fov) * maxf(1.0, size.y) / _reference_height))
 	pet_moved.emit(pet_bounds())
+	projection_changed.emit()
+
+
+func prop_bounds(id: String) -> Rect2:
+	if not is_instance_valid(_room):
+		return Rect2()
+	var region: AABB = _room.prop_region(id)
+	if not region.has_volume():
+		return Rect2()
+	var first := position + _camera.unproject_position(region.position) * _viewport_scale()
+	var projected := Rect2(first, Vector2.ZERO)
+	for corner in range(1, 8):
+		projected = projected.expand(position + _camera.unproject_position(region.get_endpoint(corner)) * _viewport_scale())
+	return projected
+
+
+func show_prop() -> void:
+	var kind: String = {"wardrobe": "dress", "kitchen": "prepare", "care": "inspect", "study": "study"}.get(_room_id, "")
+	if kind.is_empty() or not is_instance_valid(_room):
+		return
+	_room.play_action(kind, not _reduced_motion)
+	_move_camera(_room_shot(true), 0.56, 0.95)
 
 
 func pet_bounds() -> Rect2:
@@ -228,6 +355,7 @@ func _build_room() -> void:
 		_room.queue_free()
 	_room = RoomSet.new()
 	_room.room_id = _room_id
+	_room.motion = not _reduced_motion
 	_world.add_child(_room)
 
 
@@ -253,10 +381,23 @@ func _place_actor(animate: bool) -> void:
 
 
 func _lighting(animate: bool) -> void:
-	_room.set_night(_asleep, animate)
-	var tint := Color("#d7d9f9") if _asleep else Color("#fffaf3")
+	_room.set_night(_asleep, animate and not _reduced_motion)
+	if _light_tween and _light_tween.is_running():
+		_light_tween.kill()
+	var target := 1.0 if _asleep else 0.0
+	if animate and not _reduced_motion:
+		_light_tween = create_tween().set_trans(Tween.TRANS_SINE)
+		_light_tween.tween_method(_shade_character, _room_light, target, 0.68)
+	else:
+		_shade_character(target)
+
+
+func _shade_character(value: float) -> void:
+	_room_light = value
+	var tint := Color("#fffaf3").lerp(Color("#c8cef0"), value)
 	for material in _pose_materials:
 		material.set_shader_parameter("room_tint", tint)
+		material.set_shader_parameter("bedtime", value)
 
 
 func _cancel_move() -> void:
@@ -372,6 +513,11 @@ func set_reduced_motion(enabled: bool) -> void:
 	if _reduced_motion == enabled:
 		return
 	_reduced_motion = enabled
+	if is_instance_valid(_room):
+		_room.set_motion(not enabled)
+		if enabled:
+			_move_camera(_room_shot(), 0)
+			_lighting(false)
 	if enabled and not _action_is_reaction:
 		_action = ""
 	elif not enabled:
@@ -422,6 +568,11 @@ func react(kind: String) -> void:
 		_next_gesture = _time + randf_range(1.8, 3.8)
 		return
 	_start_action(kind, REACTIONS[kind], true)
+	if is_instance_valid(_room):
+		_room.play_action(kind, not _reduced_motion)
+		if (kind == "dress" and _room_id == "wardrobe") or (kind == "eat" and _room_id == "kitchen") \
+				or (kind == "recover" and _room_id == "care") or (kind == "start" and _room_id == "study"):
+			_move_camera(_room_shot(true), 0.55, 1.00)
 
 
 func _install_pose_materials() -> void:

@@ -24,7 +24,7 @@
     }
     #safe-area { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); visibility: hidden; pointer-events: none }
     #canvas { display: block; width: 100%; height: 100%; outline: 0; touch-action: none }
-    #loading, #rotate {
+    #loading {
       position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center;
       gap: clamp(.4rem, 2dvh, .9rem);
       padding: max(12px, var(--safe-top)) max(16px, var(--safe-right)) max(12px, var(--safe-bottom)) max(16px, var(--safe-left));
@@ -49,10 +49,6 @@
     #message { margin: 0; max-width: 27rem; color: #d5d8c5; font-size: .9rem; line-height: 1.4 }
     progress { width: min(200px, 56vw); height: 5px; accent-color: #bcce9a }
     #reload { background: #ede1c7; color: #26352a; border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 700 }
-    #rotate { z-index: 3; gap: 1.4rem }
-    #rotate p { margin: 0; font-size: clamp(1.15rem, 5vw, 1.6rem); font-weight: 700 }
-    .phone { width: 33px; height: 57px; border: 2px solid #cdd5b2; border-radius: 8px; transform: rotate(-90deg); animation: turn-phone 1s .21s ease-in-out both }
-    .phone::after { content: ""; display: block; width: 11px; height: 2px; margin: 5px auto; border-radius: 2px; background: #cdd5b2 }
     #fullscreen {
       position: absolute; z-index: 2; left: calc(var(--safe-left) + 6px); bottom: calc(var(--safe-bottom) + 6px);
       display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
@@ -72,9 +68,11 @@
     }
     @keyframes sweep-light { from { background-position: 100% 0 } to { background-position: 0% 0 } }
     @keyframes reveal-title { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
-    @keyframes turn-phone { from { transform: rotate(0) } to { transform: rotate(-90deg) } }
+    @media (max-height: 560px) and (orientation: landscape) {
+      #fullscreen { left: auto; right: calc(var(--safe-right) + 8px); bottom: calc(var(--safe-bottom) + 66px) }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .is-loading .brand-mark, .is-loading h1, .phone { animation: none }
+      .is-loading .brand-mark, .is-loading h1 { animation: none }
       .is-loading .brand-mark::after { display: none }
       #loading { transition: none }
     }
@@ -93,14 +91,10 @@
       <progress id="progress" aria-label="Загрузка игры"></progress>
       <button id="reload" type="button" hidden>Попробовать снова</button>
     </section>
-    <section id="rotate" aria-live="polite" hidden>
-      <span class="phone" aria-hidden="true"></span>
-      <p>Поверни телефон боком</p>
-    </section>
     <button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран" hidden></button>
   </main>
   <script>
-    const config = {"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 4410916, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+    const config = {"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 16054048, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
     const engineUrl = new URL("index.wasm", location.href);
     const fetchFile = window.fetch.bind(window);
 
@@ -126,7 +120,6 @@
     const progress = document.getElementById("progress");
     const message = document.getElementById("message");
     const reload = document.getElementById("reload");
-    const rotate = document.getElementById("rotate");
     const fullscreen = document.getElementById("fullscreen");
     const phonePortrait = matchMedia("(orientation: portrait) and (any-pointer: coarse)");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -134,10 +127,11 @@
     const isFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement || miniApp?.isFullscreen;
     const screenMargins = { x: 0, y: 0 };
     window.finbalaScreenMargins = screenMargins;
+    window.finbalaReduceMotion = reducedMotion.matches;
+    window.finbalaGameReady = false;
 
     let miniApp;
     let canExpandMiniApp = false;
-    let didExpandMiniApp = false;
     let started = false;
     let game;
     reload.addEventListener("click", () => location.reload());
@@ -145,7 +139,7 @@
     function resizeCanvas() {
       const box = canvas.getBoundingClientRect();
       if (!box.width || !box.height) return;
-      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const density = Math.min(window.devicePixelRatio || 1, matchMedia("(any-pointer: coarse)").matches ? 1.5 : 2);
       const width = Math.round(box.width * density);
       const height = Math.round(box.height * density);
       if (canvas.width !== width) canvas.width = width;
@@ -203,6 +197,12 @@
           }
         },
       }).then(async () => {
+        message.textContent = "Открывается комната";
+        const deadline = performance.now() + 12000;
+        while (!window.finbalaGameReady && performance.now() < deadline) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        if (!window.finbalaGameReady) throw new Error("The game did not finish starting");
         if (!reducedMotion.matches) {
           await new Promise(resolve => setTimeout(resolve, Math.max(0, 1450 - (performance.now() - splashStart))));
           loading.classList.add("is-loaded");
@@ -210,29 +210,13 @@
         }
         loading.hidden = true;
         updateFullscreenButton();
-        if (!phonePortrait.matches) canvas.focus({ preventScroll: true });
+        canvas.focus({ preventScroll: true });
       }).catch(error => {
         console.error(error);
-        message.textContent = "Игра не загрузилась. Проверь интернет и попробуй ещё раз.";
+        message.textContent = "Не удалось открыть игру. Попробуй запустить её ещё раз.";
         progress.hidden = true;
         reload.hidden = false;
       });
-    }
-
-    function updateOrientation() {
-      const portrait = phonePortrait.matches;
-      rotate.hidden = !portrait;
-      loading.inert = portrait;
-      canvas.inert = portrait;
-      if (portrait && !started) loading.classList.remove("is-loading");
-      if (portrait) canvas.blur();
-      updateFullscreenButton();
-      if (portrait) return;
-      if (canExpandMiniApp && !didExpandMiniApp && !miniApp.isFullscreen) {
-        didExpandMiniApp = true;
-        miniApp.requestFullscreen();
-      }
-      if (!started) startGame();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -258,8 +242,13 @@
       window.addEventListener("resize", resizeCanvas);
       document.addEventListener("fullscreenchange", updateFullscreenButton);
       document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
-      phonePortrait.addEventListener("change", updateOrientation);
-      updateOrientation();
+      phonePortrait.addEventListener("change", updateFullscreenButton);
+      reducedMotion.addEventListener("change", event => {
+        window.finbalaReduceMotion = event.matches;
+        window.dispatchEvent(new Event("finbala-safe-area"));
+      });
+      updateFullscreenButton();
+      if (!started) startGame();
     });
     window.addEventListener("pagehide", event => {
       if (!event.persisted) game?.requestQuit?.();

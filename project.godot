@@ -9,6 +9,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.071, 0.11, 0.082, 1)
 
+[audio]
+
+general/text_to_speech=true
+
 [display]
 window/size/viewport_width=1440
 window/size/viewport_height=900

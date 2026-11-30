@@ -9,8 +9,14 @@ const MAX_STAT := 10
 const MIN_STAT := 3
 const STUDY_MIN := 5
 const STUDY_ENERGY := 3
-const FIRST_TRY_BONUS := 10
+const LESSON_COMPLETION_REWARD := 10
 const PAID_PRACTICES_PER_TOPIC := 3
+const CHALLENGE_ROUTE := 2
+const ROUTES := [
+	["money", "needs", "saving", "change"],
+	["planning", "skills", "budget", "prices", "discount"],
+	["reserve", "tradeoff", "goal", "finale"],
+]
 
 const DEFAULT_PREFS := {"music": true, "effects": true, "voice": true, "motion": true}
 const SHOP := {
@@ -40,6 +46,8 @@ var protection_ticks := 0
 var prefs: Dictionary = DEFAULT_PREFS.duplicate()
 var practice_date := ""
 var practice_counts: Dictionary = {}
+var lesson_results: Dictionary = {}
+var practice_results: Dictionary = {}
 var save_error := false
 
 
@@ -83,7 +91,13 @@ func _restore(data: Dictionary) -> void:
 	hp = clampi(_number(data.get("hp"), MAX_STAT), MIN_STAT, MAX_STAT)
 	food = clampi(_number(data.get("food"), MAX_STAT), MIN_STAT, MAX_STAT)
 	energy = clampi(_number(data.get("energy"), MAX_STAT), 0, MAX_STAT)
-	completed = clampi(_number(data.get("completed", data.get("lessons"))), 0, lessons.size())
+	var legacy_completed := clampi(_number(data.get("completed", data.get("lessons"))), 0, lessons.size())
+	lesson_results = _load_learning_results(data.get("lesson_results"))
+	practice_results = _load_learning_results(data.get("practice_results"))
+	if not data.get("lesson_results") is Dictionary:
+		for index in legacy_completed:
+			lesson_results[str(lessons[index].id)] = "legacy"
+	completed = lesson_results.size()
 	streak = clampi(_number(data.get("streak")), 0, completed)
 	best_streak = clampi(_number(data.get("best_streak")), streak, completed)
 	practice_wins = maxi(0, _number(data.get("practice_wins")))
@@ -122,6 +136,24 @@ func _restore(data: Dictionary) -> void:
 				)
 
 
+func _load_learning_results(stored: Variant) -> Dictionary:
+	var valid := {}
+	if stored is Dictionary:
+		for lesson: Dictionary in lessons:
+			var id := str(lesson.id)
+			var result: Variant = stored.get(id)
+			if result in ["independent", "helped", "legacy"]:
+				valid[id] = result
+	return valid
+
+
+func _legacy_progress() -> int:
+	for index in lessons.size():
+		if not is_lesson_done(index):
+			return index
+	return lessons.size()
+
+
 func save() -> bool:
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
@@ -133,7 +165,7 @@ func save() -> bool:
 		"hp": hp,
 		"food": food,
 		"energy": energy,
-		"completed": completed,
+		"completed": _legacy_progress(),
 		"streak": streak,
 		"best_streak": best_streak,
 		"practice_wins": practice_wins,
@@ -143,7 +175,9 @@ func save() -> bool:
 		"protection_ticks": protection_ticks,
 		"prefs": prefs,
 		"practice_date": practice_date,
-		"practice_counts": practice_counts
+		"practice_counts": practice_counts,
+		"lesson_results": lesson_results,
+		"practice_results": practice_results
 	}, "\t"))
 	file.flush()
 	var write_error := file.get_error()
@@ -195,42 +229,93 @@ func wear_home_outfit() -> void:
 	save()
 
 
-func finish_lesson(index: int, first_try: bool) -> Dictionary:
-	if index != completed or index < 0 or index >= lessons.size():
+func route_indices(chapter: int) -> Array[int]:
+	var indices: Array[int] = []
+	if chapter >= 0 and chapter < ROUTES.size():
+		for id: String in ROUTES[chapter]:
+			var index := lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == id)
+			if index >= 0:
+				indices.append(index)
+	return indices
+
+
+func lesson_route(index: int) -> int:
+	if index >= 0 and index < lessons.size():
+		for chapter in ROUTES.size():
+			if lessons[index].id in ROUTES[chapter]:
+				return chapter
+	return -1
+
+
+func is_lesson_done(index: int) -> bool:
+	return index >= 0 and index < lessons.size() and lesson_results.has(lessons[index].id)
+
+
+func core_size() -> int:
+	return route_indices(0).size() + route_indices(1).size()
+
+
+func core_completed() -> int:
+	var solved := 0
+	for chapter in range(CHALLENGE_ROUTE):
+		for index in route_indices(chapter):
+			if is_lesson_done(index):
+				solved += 1
+	return solved
+
+
+func next_lesson_index() -> int:
+	for chapter in range(CHALLENGE_ROUTE):
+		for index in route_indices(chapter):
+			if not is_lesson_done(index):
+				return index
+	return -1
+
+
+func can_start_lesson(index: int, alternate: bool = false) -> bool:
+	var route := lesson_route(index)
+	if route < 0:
+		return false
+	if is_lesson_done(index):
+		return true
+	return not alternate and (route == CHALLENGE_ROUTE or index == next_lesson_index())
+
+
+func assessment_for(index: int, alternate: bool) -> Dictionary:
+	if index < 0 or index >= lessons.size():
+		return {}
+	var lesson: Dictionary = lessons[index].alternate if alternate else lessons[index]
+	return lesson.get("assessment", {})
+
+
+func finish_lesson(index: int, independent: bool) -> Dictionary:
+	if not can_start_lesson(index) or is_lesson_done(index):
 		return {"ok": false, "reward": 0, "message": "Этот урок уже пройден или ещё закрыт."}
-	if hp < STUDY_MIN or food < STUDY_MIN:
-		return {"ok": false, "reward": 0, "message": "Сначала помоги оленёнку восстановить силы."}
-	if energy < STUDY_ENERGY:
-		return {"ok": false, "reward": 0, "message": "Сначала немного отдохни дома."}
 	var previous_season := season()
-	var weather_hurt := _apply_weather()
+	var challenge := lesson_route(index) == CHALLENGE_ROUTE
+	var weather_hurt := not challenge and _apply_weather()
 	var base := int(lessons[index]["reward"])
-	var bonus := 0
-	if first_try:
-		bonus = FIRST_TRY_BONUS
-		streak += 1
-		best_streak = maxi(best_streak, streak)
-	else:
-		streak = 0
-	var reward := base + bonus
+	var reward := base + LESSON_COMPLETION_REWARD
 	coins += reward
-	completed += 1
-	food = maxi(MIN_STAT, food - 1)
-	energy = maxi(0, energy - 2)
+	lesson_results[str(lessons[index].id)] = "independent" if independent else "helped"
+	completed = lesson_results.size()
+	if not challenge:
+		food = maxi(MIN_STAT, food - 1)
+		energy = maxi(0, energy - 2)
 	save()
 	return {
 		"ok": true,
 		"reward": reward,
 		"base": base,
-		"bonus": bonus,
+		"independent": independent,
 		"season_changed": previous_season != season(),
 		"weather_hurt": weather_hurt,
 		"message": ""
 	}
 
 
-func finish_practice(index: int, first_try: bool) -> Dictionary:
-	if index < 0 or index >= completed:
+func finish_practice(index: int, independent: bool) -> Dictionary:
+	if not is_lesson_done(index):
 		return {"ok": false, "reward": 0, "message": "Сначала пройди этот урок."}
 	var today := Time.get_date_string_from_system()
 	if today > practice_date:
@@ -239,19 +324,17 @@ func finish_practice(index: int, first_try: bool) -> Dictionary:
 	var topic := str(lessons[index]["id"])
 	var count := int(practice_counts.get(topic, 0))
 	var reward := 0
-	var base := 0
 	if count < PAID_PRACTICES_PER_TOPIC:
-		base = 8 if count == 0 else 3
-		var first_try_reward := 14 if count == 0 else 5
-		reward = first_try_reward if first_try else base
+		reward = 14 if count == 0 else 5
 		practice_counts[topic] = count + 1
 		coins += reward
 	var message := ""
 	if reward == 0:
 		message = "Дневные награды за эту тему уже получены."
+	practice_results[topic] = "independent" if independent else "helped"
 	practice_wins += 1
 	save()
-	return {"ok": true, "reward": reward, "base": base, "bonus": reward - base, "message": message}
+	return {"ok": true, "reward": reward, "base": reward, "independent": independent, "message": message}
 
 
 func rescue() -> bool:

@@ -2,6 +2,7 @@ extends Node3D
 
 const BACK := -4.8
 const FLOOR_SHADER = preload("res://assets/art/room_floor.gdshader")
+const ATMOSPHERE_SHADER = preload("res://assets/art/room_atmosphere.gdshader")
 const MAPLE := Color("#d8a575")
 const CREAM := Color("#f2e5ce")
 const PALETTES := {
@@ -18,16 +19,45 @@ const WINDOWS := {
 	"care": Rect2(-1.00, 2.68, 1.99, 2.50),
 	"study": Rect2(2.29, 3.78, 2.6, 1.77),
 }
+const PROP_REGIONS := {
+	"bedroom": {
+		"bed": AABB(Vector3(-6.25, 0.16, -4.47), Vector3(3.27, 1.52, 4.03)),
+		"wardrobe": AABB(Vector3(3.45, 0.32, -3.05), Vector3(2.05, 1.07, 0.54)),
+		"food": AABB(Vector3(5.46, 1.34, -3.72), Vector3(0.92, 0.68, 0.86)),
+	},
+	"wardrobe": {"wardrobe": AABB(Vector3(3.51, 0.32, -4.72), Vector3(3.98, 3.32, 2.06))},
+	"kitchen": {"food": AABB(Vector3(3.91, 0.50, 0.83), Vector3(1.40, 1.14, 1.35))},
+	"care": {"care": AABB(Vector3(5.22, 1.48, -3.98), Vector3(1.62, 1.17, 0.79))},
+	"study": {"book": AABB(Vector3(3.47, 1.48, 1.17), Vector3(1.82, 0.19, 1.23))},
+}
+const ROOM_LIGHTS := {
+	"bedroom": [Vector3(-2.65, 5.46, 2.32), Color("#ffdec0"), Color("#fff4e6")],
+	"wardrobe": [Vector3(0.30, 5.37, 3.41), Color("#ffe0cb"), Color("#eae2ff")],
+	"kitchen": [Vector3(0.20, 5.31, 3.77), Color("#fff0ce"), Color("#e9faed")],
+	"care": [Vector3(0.70, 5.60, 3.20), Color("#ffe0d0"), Color("#ffedf3")],
+	"study": [Vector3(2.05, 5.68, 2.82), Color("#ffe8bf"), Color("#f3f7dc")],
+}
 
 var room_id := "bedroom"
+var motion := true
 var _materials: Dictionary = {}
 var _beveled_meshes: Dictionary = {}
 var _environment: Environment
-var _sun: DirectionalLight3D
+var _key: SpotLight3D
+var _fill: OmniLight3D
 var _lamp: OmniLight3D
 var _sky: StandardMaterial3D
+var _floor: ShaderMaterial
+var _lamp_haze: ShaderMaterial
+var _night_marks: Node3D
+var _wardrobe_doors: Array[Node3D] = []
+var _care_lid: Node3D
+var _food_piece: MeshInstance3D
+var _steam: MeshInstance3D
+var _page_corner: MeshInstance3D
 var _night := 0.0
 var _night_tween: Tween
+var _prop_tween: Tween
 
 
 func _ready() -> void:
@@ -50,13 +80,62 @@ func pet_stand() -> Vector3:
 	return Vector3(0.10 if room_id == "bedroom" else 2.72, 0.052, 0.86)
 
 
+func prop_region(id: String) -> AABB:
+	return PROP_REGIONS[room_id].get(id, AABB())
+
+
+func set_motion(enabled: bool) -> void:
+	motion = enabled
+	if is_instance_valid(_lamp_haze):
+		_lamp_haze.set_shader_parameter("animate", enabled)
+	if is_instance_valid(_steam):
+		(_steam.material_override as ShaderMaterial).set_shader_parameter("animate", enabled)
+	if not enabled and _prop_tween and _prop_tween.is_running():
+		_prop_tween.kill()
+		_set_prop_progress(0.0, false)
+
+
+func play_action(kind: String, animate: bool) -> void:
+	var supported := kind in ["dress", "prepare", "eat", "inspect", "recover", "study", "start"]
+	if not supported or room_id == "bedroom":
+		return
+	if _prop_tween and _prop_tween.is_running():
+		_prop_tween.kill()
+	var feed := kind == "eat"
+	if not animate:
+		_set_prop_progress(0.42, false)
+		return
+	_prop_tween = create_tween()
+	_prop_tween.tween_method(_set_prop_progress.bind(feed), 0.0, 1.0, 1.85)
+	_prop_tween.tween_callback(_set_prop_progress.bind(0.0, false))
+
+
+func _set_prop_progress(progress: float, feed: bool) -> void:
+	var open := smoothstep(0.0, 0.24, progress) * (1.0 - smoothstep(0.67, 1.0, progress))
+	for index in _wardrobe_doors.size():
+		_wardrobe_doors[index].rotation.y = open * (-1.09 if index == 0 else 1.09)
+	if is_instance_valid(_care_lid):
+		_care_lid.rotation.x = -open * 1.0
+	if is_instance_valid(_page_corner):
+		_page_corner.rotation.x = -sin(progress * PI) * 0.18
+	if is_instance_valid(_steam):
+		(_steam.material_override as ShaderMaterial).set_shader_parameter("strength", 0.27 + open * 0.59)
+	if is_instance_valid(_food_piece):
+		_food_piece.visible = feed and progress > 0.13 and progress < 0.65
+		if _food_piece.visible:
+			var travel := smoothstep(0.15, 0.60, progress)
+			_food_piece.position = Vector3(4.57, 1.14, 1.56).lerp(Vector3(2.75, 2.22, 1.53), travel)
+			_food_piece.position.y += sin(travel * PI) * 0.4
+			_food_piece.scale = Vector3.ONE * (1.0 - smoothstep(0.53, 0.65, progress) * 0.70)
+
+
 func set_night(asleep: bool, animate: bool) -> void:
 	if _night_tween and _night_tween.is_running():
 		_night_tween.kill()
 	var target := 1.0 if asleep else 0.0
 	if animate and not is_equal_approx(_night, target):
 		_night_tween = create_tween()
-		_night_tween.tween_method(_apply_light, _night, target, 0.56).set_trans(Tween.TRANS_SINE)
+		_night_tween.tween_method(_apply_light, _night, target, 0.68).set_trans(Tween.TRANS_SINE)
 	else:
 		_apply_light(target)
 
@@ -81,10 +160,10 @@ func _build_shell(wall: Color, floor: Color, accent: Color, opening: Rect2) -> v
 	_block(Vector3(8.04, 0.105, 2.3), Vector3(0.13, 0.21, 14.5), CREAM, 0.035)
 	_block(Vector3(-9.20, 0.105, 2.3), Vector3(0.13, 0.21, 14.5), CREAM, 0.035)
 	var slab := _block(Vector3(0, -0.11, 4), Vector3(24, 0.22, 20), floor, 0.0, false)
-	var boards := ShaderMaterial.new()
-	boards.shader = FLOOR_SHADER
-	boards.set_shader_parameter("wood_color", floor)
-	slab.material_override = boards
+	_floor = ShaderMaterial.new()
+	_floor.shader = FLOOR_SHADER
+	_floor.set_shader_parameter("wood_color", floor)
+	slab.material_override = _floor
 	_window(opening)
 
 
@@ -127,6 +206,17 @@ func _window(opening: Rect2) -> void:
 		_block(Vector3(center.x, y, frame_z), Vector3(opening.size.x + 0.20, 0.13, 0.20), CREAM, 0.04)
 	_block(Vector3(center.x, opening.position.y - 0.10, frame_z + 0.14),
 		Vector3(opening.size.x + 0.31, 0.14, 0.48), MAPLE, 0.055)
+	if room_id == "bedroom":
+		_night_marks = Node3D.new()
+		add_child(_night_marks)
+		var moon := _ball(Vector3(center.x + 0.73, center.y + 0.49, BACK - 0.26),
+			Vector3(0.39, 0.39, 0.10), Color("#e0e8ff"), false)
+		moon.reparent(_night_marks)
+		for offset in [Vector2(-0.93, 0.54), Vector2(0.14, 0.77), Vector2(1.12, 0.17), Vector2(-0.36, 0.26)]:
+			var star := _block(Vector3(center.x + offset.x, center.y + offset.y, BACK - 0.20),
+				Vector3(0.082, 0.082, 0.020), Color("#f1f1ff"), 0.005, false)
+			star.rotation.z = PI * 0.25
+			star.reparent(_night_marks)
 
 
 func _bedroom() -> void:
@@ -164,11 +254,21 @@ func _bedroom() -> void:
 func _wardrobe() -> void:
 	var x := 5.57
 	var lilac := Color("#bfb0d1")
-	_block(Vector3(x, 1.80, -3.69), Vector3(3.90, 3.43, 1.68), lilac, 0.16)
-	_block(Vector3(x - 0.96, 1.94, -2.81), Vector3(1.78, 2.93, 0.14), Color("#e3d6ef"), 0.069)
-	_block(Vector3(x + 0.96, 1.94, -2.81), Vector3(1.78, 2.93, 0.14), Color("#e3d6ef"), 0.069)
-	for knob in [-0.30, 0.30]:
-		_ball(Vector3(x + knob, 1.89, -2.68), Vector3(0.19, 0.19, 0.13), Color("#b48373"))
+	_block(Vector3(x, 1.80, -4.48), Vector3(3.86, 3.32, 0.16), lilac.darkened(0.18), 0.072)
+	for side in [-1.0, 1.0]:
+		_block(Vector3(x + side * 1.88, 1.80, -3.65), Vector3(0.17, 3.35, 1.70), lilac, 0.068)
+		var hinge := Node3D.new()
+		hinge.position = Vector3(x + side * 1.83, 1.94, -2.81)
+		add_child(hinge)
+		_wardrobe_doors.append(hinge)
+		_block(Vector3(x + side * 0.93, 1.94, -2.81), Vector3(1.80, 2.93, 0.14), Color("#e3d6ef"), 0.069).reparent(hinge)
+		_ball(Vector3(x + side * 0.30, 1.89, -2.68), Vector3(0.19, 0.19, 0.13), Color("#b48373")).reparent(hinge)
+	_block(Vector3(x, 0.61, -3.61), Vector3(3.62, 0.14, 1.61), lilac, 0.058)
+	_rod(Vector3(x - 1.64, 2.96, -3.69), Vector3(x + 1.64, 2.96, -3.69), 0.04, MAPLE.lightened(0.10))
+	_hanging_shirt(Vector3(x - 0.84, 2.27, -3.63), Color("#5ca9d9"))
+	_hanging_shirt(Vector3(x + 0.78, 2.27, -3.60), Color("#ec9f8f"))
+	_block(Vector3(x - 0.80, 0.76, -3.45), Vector3(1.04, 0.16, 0.71), Color("#f1cb91"), 0.06)
+	_block(Vector3(x + 0.65, 0.77, -3.45), Vector3(0.96, 0.19, 0.68), Color("#bfd5bd"), 0.06)
 	_block(Vector3(x, 0.42, -2.80), Vector3(3.58, 0.40, 0.16), lilac.darkened(0.035), 0.072)
 	_block(Vector3(x, 0.50, -2.69), Vector3(0.43, 0.09, 0.12), CREAM, 0.044)
 	_block(Vector3(x, 3.51, -3.68), Vector3(3.97, 0.16, 1.75), MAPLE, 0.071)
@@ -180,6 +280,15 @@ func _wardrobe() -> void:
 		var leg := _block(Vector3(6.47 + sin(angle) * 0.29, 0.28, -0.17 + cos(angle) * 0.29), Vector3(0.13, 0.56, 0.13), MAPLE, 0.049)
 		leg.rotation.x = -0.12 * cos(angle)
 		leg.rotation.z = 0.12 * sin(angle)
+
+
+func _hanging_shirt(at: Vector3, color: Color) -> void:
+	_rod(at + Vector3.UP * 0.28, at + Vector3.UP * 0.66, 0.032, MAPLE)
+	_block(at, Vector3(0.74, 0.83, 0.14), color, 0.095)
+	for side in [-1.0, 1.0]:
+		var sleeve := _block(at + Vector3(side * 0.46, 0.16, 0), Vector3(0.36, 0.47, 0.12), color, 0.081)
+		sleeve.rotation.z = side * 0.36
+	_cylinder(at + Vector3(0, 0.35, 0.095), 0.12, 0.12, 0.043, color.lightened(0.25), 16).rotation.x = PI * 0.5
 
 
 func _kitchen() -> void:
@@ -207,6 +316,15 @@ func _kitchen() -> void:
 	_block(Vector3(5.52, 3.32, -4.44), Vector3(2.97, 0.15, 0.67), MAPLE, 0.061)
 	for i in 3:
 		_cylinder(Vector3(5.92 - i * 0.48, 3.53, -4.37), 0.17, 0.15, 0.28, [Color("#e4b28d"), Color("#a5c3bb"), CREAM][i])
+	_cylinder(Vector3(4.57, 0.68, 1.53), 0.67, 0.54, 0.17, Color("#eeb786"))
+	for side in [-1.0, 1.0]:
+		_block(Vector3(4.57 + side * 0.39, 0.31, 1.57), Vector3(0.13, 0.61, 0.15), MAPLE, 0.045)
+	_cylinder(Vector3(4.57, 0.92, 1.53), 0.43, 0.24, 0.31, Color("#7bbdb0"))
+	_cylinder(Vector3(4.57, 1.08, 1.53), 0.385, 0.35, 0.042, Color("#efc781"))
+	_food_piece = _ball(Vector3(4.57, 1.14, 1.56), Vector3(0.28, 0.20, 0.23), Color("#ecb25d"), false)
+	_food_piece.hide()
+	_steam = _atmosphere(Vector3(4.57, 1.61, 1.57), Vector2(0.82, 1.04), 1, Color("#fff6e9"))
+	(_steam.material_override as ShaderMaterial).set_shader_parameter("strength", 0.27)
 
 
 func _care_room() -> void:
@@ -214,8 +332,18 @@ func _care_room() -> void:
 	for i in 3:
 		_block(Vector3(4.70, 1.46 + i * 0.19, -3.65), Vector3(1.15, 0.18, 0.73), [Color("#b9d1be"), CREAM, Color("#d5c4e2")][i], 0.083)
 	var x := 6.03
-	_block(Vector3(x, 1.90, -3.60), Vector3(1.51, 1.07, 0.64), Color("#f3b9b0"), 0.14)
-	_block(Vector3(x, 2.51, -3.60), Vector3(0.53, 0.13, 0.17), Color("#9d716d"), 0.056)
+	var rose := Color("#f3b9b0")
+	_block(Vector3(x, 1.60, -3.60), Vector3(1.50, 0.43, 0.64), rose, 0.096)
+	_block(Vector3(x, 1.91, -3.90), Vector3(1.50, 0.44, 0.12), rose, 0.050)
+	_block(Vector3(x, 1.91, -3.32), Vector3(1.50, 0.44, 0.12), rose, 0.050)
+	for side in [-1.0, 1.0]:
+		_block(Vector3(x + side * 0.69, 1.91, -3.60), Vector3(0.14, 0.44, 0.62), rose, 0.053)
+		_cylinder(Vector3(x + side * 0.31, 1.98, -3.61), 0.18, 0.18, 0.31, CREAM if side < 0 else Color("#b9d1be"), 20)
+	_care_lid = Node3D.new()
+	_care_lid.position = Vector3(x, 2.15, -3.88)
+	add_child(_care_lid)
+	_block(Vector3(x, 2.17, -3.60), Vector3(1.53, 0.19, 0.68), rose.lightened(0.10), 0.08).reparent(_care_lid)
+	_block(Vector3(x, 2.31, -3.60), Vector3(0.53, 0.13, 0.17), Color("#9d716d"), 0.056).reparent(_care_lid)
 	_block(Vector3(x, 1.90, -3.266), Vector3(0.52, 0.15, 0.06), CREAM, 0.028)
 	_block(Vector3(x, 1.90, -3.263), Vector3(0.15, 0.52, 0.06), CREAM, 0.028)
 	_wall_print(Vector2(5.52, 3.80), Color("#a37c88"))
@@ -243,6 +371,7 @@ func _study_room() -> void:
 		for line in 5:
 			_block(sheet.position + Vector3(0, 0.030, -0.32 + line * 0.151),
 				Vector3(0.59, 0.013, 0.015), Color("#b7bca3"), 0.004, false)
+	_page_corner = _block(Vector3(x + 0.28, 1.591, 2.16), Vector3(0.65, 0.023, 0.32), Color("#fff6e6"), 0.011, false)
 	_rod(Vector3(x + 0.43, 1.61, 2.12), Vector3(x + 0.98, 1.61, 1.70), 0.035, Color("#bd8058"))
 	_cylinder(Vector3(x + 1.58, 1.64, 1.24), 0.20, 0.16, 0.30, Color("#b9a6c9"))
 	for i in 3:
@@ -328,7 +457,13 @@ func _lamp_model(at: Vector3) -> void:
 	_lamp = OmniLight3D.new()
 	_lamp.position = at + Vector3(0, 0.40, 0.29)
 	_lamp.light_color = Color("#ffc385")
-	_lamp.omni_range = 4.2
+	_lamp.omni_range = 7.4
+	_lamp.omni_attenuation = 1.65
+	_lamp.shadow_enabled = true
+	_lamp.shadow_bias = 0.13
+	_lamp.shadow_normal_bias = 0.60
+	var bulb := _ball(at + Vector3(0, 0.46, 0.27), Vector3(0.18, 0.12, 0.17), Color("#ffdfb6"), false)
+	_self_lit_bulb(bulb, Color("#ffdfb6"))
 	add_child(_lamp)
 
 
@@ -348,32 +483,103 @@ func _build_lights() -> void:
 	var world_light := WorldEnvironment.new()
 	_environment = Environment.new()
 	_environment.background_mode = Environment.BG_COLOR
-	_environment.background_color = Color("#f7edda")
-	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_environment.background_color = Color("#393347")
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	_environment.ambient_light_sky_contribution = 0.0
 	world_light.environment = _environment
 	add_child(world_light)
-	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-59, -38, 0)
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	_sun.directional_shadow_max_distance = 31.0
-	_sun.shadow_bias = 0.045
-	_sun.shadow_normal_bias = 0.65
-	_sun.shadow_blur = 2.4
-	_sun.shadow_opacity = 0.67
-	add_child(_sun)
+
+	var lighting: Array = ROOM_LIGHTS[room_id]
+	var source: Vector3 = lighting[0]
+	var warm: Color = lighting[1]
+	var cool: Color = lighting[2]
+	var direction_target := pet_stand() + Vector3(0.05, 1.90, -0.48)
+	var fill_source := Vector3(3.10, 4.28, 3.80) if room_id == "bedroom" else Vector3(6.24, 4.75, 3.25)
+	_hanging_lamp(source, warm, 0.69)
+	_hanging_lamp(fill_source, cool, 0.48)
+
+	_key = SpotLight3D.new()
+	_key.position = source
+	_key.light_color = warm
+	_key.spot_range = 17.5
+	_key.spot_attenuation = 1.45
+	_key.spot_angle = 63.0
+	_key.spot_angle_attenuation = 0.53
+	_key.shadow_enabled = true
+	_key.shadow_bias = 0.10
+	_key.shadow_normal_bias = 0.62
+	_key.shadow_blur = 1.7
+	_key.shadow_opacity = 0.78
+	add_child(_key)
+	_key.look_at(direction_target)
+
+	_fill = OmniLight3D.new()
+	_fill.position = fill_source
+	_fill.light_color = cool
+	_fill.omni_range = 16.0
+	_fill.omni_attenuation = 1.50
+	add_child(_fill)
+	_spot_haze(source, direction_target, warm)
 	_apply_light(0.0)
+
+
+func _hanging_lamp(at: Vector3, color: Color, width: float) -> void:
+	_rod(at + Vector3.UP * 0.38, at + Vector3.UP * 2.9, 0.029, Color("#806257"))
+	_cylinder(at + Vector3.UP * 0.25, width * 0.53, width, 0.43, Color("#c79a7c"))
+	var diffuser := _cylinder(at + Vector3.UP * 0.05, width * 0.88, width * 0.88, 0.075, color)
+	diffuser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_self_lit_bulb(diffuser, color)
+
+
+func _self_lit_bulb(mesh: MeshInstance3D, color: Color) -> void:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color.lightened(0.27)
+	mesh.material_override = material
+
+
+func _spot_haze(at: Vector3, target: Vector3, color: Color) -> void:
+	var geometry := CylinderMesh.new()
+	geometry.top_radius = 0.53
+	geometry.bottom_radius = 2.62
+	geometry.height = 5.0
+	geometry.cap_top = false
+	geometry.cap_bottom = false
+	geometry.radial_segments = 28
+	var ray := at.direction_to(target)
+	var beam := _mesh(geometry, at + ray * (geometry.height * 0.5), color, false)
+	beam.basis = Basis.looking_at(ray) * Basis(Vector3.RIGHT, PI * 0.5)
+	_lamp_haze = ShaderMaterial.new()
+	_lamp_haze.shader = ATMOSPHERE_SHADER
+	_lamp_haze.set_shader_parameter("mode", 2)
+	_lamp_haze.set_shader_parameter("tint", color)
+	_lamp_haze.set_shader_parameter("animate", motion)
+	beam.material_override = _lamp_haze
 
 
 func _apply_light(night: float) -> void:
 	_night = night
-	_sun.light_color = Color("#fff9ee").lerp(Color("#b6c3f6"), night)
-	_sun.light_energy = lerpf(0.145, 0.135, night)
-	_environment.ambient_light_color = Color("#fff8ee").lerp(Color("#aeb9e4"), night)
-	_environment.ambient_light_energy = lerpf(0.57, 0.53, night)
-	_sky.albedo_color = Color("#9bc4cb").lerp(Color("#566994"), night)
+	_key.light_energy = lerpf(4.1, 0.14, night)
+	_fill.light_energy = lerpf(2.55, 0.71, night)
+	_sky.albedo_color = Color("#8c9ba6").lerp(Color("#30364e"), night)
+	_lamp_haze.set_shader_parameter("strength", lerpf(0.73, 0.02, night))
+	if is_instance_valid(_night_marks) and _night_marks.is_inside_tree():
+		_night_marks.visible = night > 0.57
 	if is_instance_valid(_lamp):
-		_lamp.light_energy = night * 1.08
+		_lamp.light_energy = lerpf(1.18, 4.05, night)
+
+
+func _atmosphere(at: Vector3, dimensions: Vector2, mode: int, color: Color) -> MeshInstance3D:
+	var plane := QuadMesh.new()
+	plane.size = dimensions
+	var effect := _mesh(plane, at, color, false)
+	var material := ShaderMaterial.new()
+	material.shader = ATMOSPHERE_SHADER
+	material.set_shader_parameter("mode", mode)
+	material.set_shader_parameter("tint", color)
+	material.set_shader_parameter("animate", motion)
+	effect.material_override = material
+	return effect
 
 
 func _mesh(geometry: Mesh, at: Vector3, color: Color, shadows := true) -> MeshInstance3D:

@@ -1,0 +1,554 @@
+{
+  "idle": {
+    "duration": 3.8,
+    "loop": true,
+    "layer": "body",
+    "morphs": []
+  },
+  "idle_relaxed": {
+    "duration": 4.4,
+    "loop": true,
+    "layer": "body",
+    "morphs": []
+  },
+  "idle_look_around": {
+    "duration": 5.2,
+    "loop": true,
+    "layer": "body",
+    "morphs": []
+  },
+  "breathing": {
+    "duration": 3.1,
+    "loop": true,
+    "layer": "body",
+    "morphs": []
+  },
+  "blink": {
+    "duration": 0.3,
+    "loop": false,
+    "layer": "face",
+    "morphs": [
+      "blink_both"
+    ]
+  },
+  "double_blink": {
+    "duration": 0.48,
+    "loop": false,
+    "layer": "face",
+    "morphs": [
+      "blink_both"
+    ]
+  },
+  "walk": {
+    "duration": 0.95,
+    "loop": true,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "run": {
+    "duration": 0.6,
+    "loop": true,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "jump_start": {
+    "duration": 0.33,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "jump_air": {
+    "duration": 0.48,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "jump_land": {
+    "duration": 0.49,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "hop": {
+    "duration": 0.79,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "turn_left": {
+    "duration": 0.82,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "turn_right": {
+    "duration": 0.82,
+    "loop": false,
+    "layer": "locomotion",
+    "morphs": []
+  },
+  "sit": {
+    "duration": 0.92,
+    "loop": false,
+    "layer": "body",
+    "morphs": []
+  },
+  "stand_up": {
+    "duration": 0.94,
+    "loop": false,
+    "layer": "body",
+    "morphs": []
+  },
+  "sleep": {
+    "duration": 4.3,
+    "loop": true,
+    "layer": "body",
+    "morphs": [
+      "blink_both"
+    ]
+  },
+  "wake_up": {
+    "duration": 1.62,
+    "loop": false,
+    "layer": "body",
+    "morphs": [
+      "blink_both",
+      "squint_left",
+      "squint_right",
+      "mouth_open"
+    ]
+  },
+  "happy": {
+    "duration": 1.32,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "very_happy": {
+    "duration": 1.48,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "celebration": {
+    "duration": 1.95,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "victory": {
+    "duration": 1.78,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "excited": {
+    "duration": 1.53,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "laughing": {
+    "duration": 1.84,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "laugh"
+    ]
+  },
+  "sad": {
+    "duration": 1.75,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "sad"
+    ]
+  },
+  "disappointed": {
+    "duration": 1.65,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "blink_left",
+      "sad"
+    ]
+  },
+  "crying": {
+    "duration": 2.3,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "blink_both",
+      "sad",
+      "mouth_open"
+    ]
+  },
+  "angry": {
+    "duration": 1.37,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "angry"
+    ]
+  },
+  "surprised": {
+    "duration": 1.11,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "surprised"
+    ]
+  },
+  "scared": {
+    "duration": 1.45,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "scared",
+      "mouth_open"
+    ]
+  },
+  "confused": {
+    "duration": 1.92,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "confused"
+    ]
+  },
+  "thinking": {
+    "duration": 2.08,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "squint_left"
+    ]
+  },
+  "embarrassed": {
+    "duration": 1.77,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "squint_right",
+      "smile",
+      "smile_left"
+    ]
+  },
+  "proud": {
+    "duration": 1.7,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "bored": {
+    "duration": 2.2,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "sleepy"
+    ]
+  },
+  "tired": {
+    "duration": 2.4,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "sleepy",
+      "mouth_open"
+    ]
+  },
+  "curious": {
+    "duration": 1.62,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "eyes_wide"
+    ]
+  },
+  "nervous": {
+    "duration": 1.81,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile_left",
+      "scared"
+    ]
+  },
+  "frustrated": {
+    "duration": 1.54,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "angry",
+      "mouth_open"
+    ]
+  },
+  "wave_hello": {
+    "duration": 1.7,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "wave_goodbye": {
+    "duration": 2.12,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "wave_hello_left": {
+    "duration": 1.7,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "wave_goodbye_left": {
+    "duration": 2.12,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "nod_yes": {
+    "duration": 1.01,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": []
+  },
+  "shake_head_no": {
+    "duration": 1.31,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": []
+  },
+  "point_left": {
+    "duration": 1.6,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "point_right": {
+    "duration": 1.6,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "point_up": {
+    "duration": 1.6,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "point_down": {
+    "duration": 1.6,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "explain": {
+    "duration": 2.45,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "talking_idle": {
+    "duration": 1.86,
+    "loop": true,
+    "layer": "gesture",
+    "morphs": [
+      "viseme_A",
+      "viseme_O",
+      "viseme_MBP",
+      "viseme_REST"
+    ]
+  },
+  "talking_happy": {
+    "duration": 1.58,
+    "loop": true,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "viseme_A",
+      "viseme_E",
+      "viseme_MBP"
+    ]
+  },
+  "listening": {
+    "duration": 2.08,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "eyes_wide"
+    ]
+  },
+  "clap": {
+    "duration": 1.52,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "dance": {
+    "duration": 1.72,
+    "loop": true,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "shrug": {
+    "duration": 1.43,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "confused"
+    ]
+  },
+  "encourage": {
+    "duration": 1.5,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "congratulate": {
+    "duration": 1.7,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "look_at_user": {
+    "duration": 1.41,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "eyes_wide",
+      "smile"
+    ]
+  },
+  "tap_reaction": {
+    "duration": 0.73,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "blink_both",
+      "smile",
+      "surprised"
+    ]
+  },
+  "pet_reaction": {
+    "duration": 1.58,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "squint_left",
+      "smile",
+      "sleepy"
+    ]
+  },
+  "reward_received": {
+    "duration": 1.59,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "surprised"
+    ]
+  },
+  "achievement_unlocked": {
+    "duration": 2.14,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile",
+      "excited"
+    ]
+  },
+  "lesson_completed": {
+    "duration": 1.9,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "incorrect_answer": {
+    "duration": 1.46,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "sad",
+      "confused"
+    ]
+  },
+  "correct_answer": {
+    "duration": 1.33,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "hug": {
+    "duration": 1.9,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "smile"
+    ]
+  },
+  "flap": {
+    "duration": 1.22,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": []
+  },
+  "yawn": {
+    "duration": 2.0,
+    "loop": false,
+    "layer": "gesture",
+    "morphs": [
+      "squint_left",
+      "squint_right",
+      "sleepy",
+      "mouth_open"
+    ]
+  }
+}

@@ -7,6 +7,7 @@ const LessonNotebook = preload("res://scripts/lesson_notebook.gd")
 const TieFace = preload("res://scripts/tie_face.gd")
 const TieNotebook = preload("res://scripts/tie_notebook.gd")
 const TieGuides = preload("res://scripts/tie_guides.gd")
+const MobileGameUI = preload("res://scripts/mobile_game_ui.gd")
 const FRAME := Rect2(0, 0, 1440, 900)
 const SEASONS := ["Весна", "Лето", "Осень", "Зима"]
 const ITEMS := {
@@ -27,6 +28,7 @@ const CHROME_EDGE := Color("#ded1bc")
 var ui := UI.new()
 var state := GameState.new()
 var home_room := CozyRoom.new()
+var phone_ui := MobileGameUI.new()
 var audio: Node
 var stage: Control
 var body: Control
@@ -47,8 +49,11 @@ var practice := false
 var reviewing := false
 var phase := "read"
 var question: Dictionary = {}
+var assessment: Dictionary = {}
+var quiz_part := 0
+var hint_requested := false
+var retries := 0
 var answer_order: Array = []
-var rejected: Array[int] = []
 var result: Dictionary = {}
 var feedback := ""
 var toast_sequence := 0
@@ -60,7 +65,15 @@ var tie_notebook: Control
 var leaving_lesson := false
 var screen_content: Control
 var screen_frame := FRAME
+var safe_frame := FRAME
+var mobile_ui := false
+var portrait_ui := false
+var _pixel_scale := 1.0
+var _reduce_system_motion := false
+var _page_built := false
+var _relayout_pending := false
 var screen_shield: ColorRect
+var confirmation := {}
 var browser: JavaScriptObject
 var safe_area_callback: JavaScriptObject
 var logo_texture: Texture2D
@@ -101,6 +114,9 @@ func _ready() -> void:
 	resized.connect(_layout_screen)
 	_layout_screen()
 	open_page("home", false)
+	_page_built = true
+	if browser:
+		browser.finbalaGameReady = true
 
 
 func _exit_tree() -> void:
@@ -121,23 +137,66 @@ func _layout_screen() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	var margins := Vector2.ZERO
+	var previous_reduced := _reduce_system_motion
 	if browser:
 		var insets: Variant = browser.finbalaScreenMargins
 		if insets:
 			margins = Vector2(float(insets.x), float(insets.y))
-	# Center the reference layout within the safe area to preserve its alignment with the room.
+		_reduce_system_motion = bool(browser.finbalaReduceMotion)
+	var previous_frame := safe_frame
+	var previous_mobile := mobile_ui
+	var previous_portrait := portrait_ui
+	var previous_scale := _pixel_scale
 	var safe_size := size * (Vector2.ONE - 2.0 * margins.clamp(Vector2.ZERO, Vector2(0.4, 0.4)))
 	var factor := minf(safe_size.x / FRAME.size.x, safe_size.y / FRAME.size.y)
 	screen_content.scale = Vector2.ONE * factor
 	screen_content.position = (size - FRAME.size * factor) * 0.5
 	screen_frame = Rect2(-screen_content.position / factor, size / factor)
+	safe_frame = Rect2((FRAME.size - safe_size / factor) * 0.5, safe_size / factor)
+	var visible_size := Vector2(get_window().size)
+	if browser:
+		visible_size = Vector2(float(browser.innerWidth), float(browser.innerHeight))
+	_pixel_scale = maxf(0.06, minf(visible_size.x / screen_frame.size.x, visible_size.y / screen_frame.size.y))
+	mobile_ui = (visible_size.x <= 960 or visible_size.y <= 560) and visible_size.x >= 240 and visible_size.y >= 240
+	portrait_ui = mobile_ui and visible_size.x < visible_size.y
 	hud.position = (FRAME.size - safe_size / factor) * 0.5
 	hud.size = safe_size / factor
 	if is_instance_valid(stage):
+		if stage.has_method("set_portrait"):
+			stage.set_portrait(portrait_ui)
 		stage.fit_screen(screen_frame, FRAME.size.y)
 	if is_instance_valid(screen_shield):
 		screen_shield.position = screen_frame.position
 		screen_shield.size = screen_frame.size
+	var layout_changed := (previous_frame != safe_frame or previous_mobile != mobile_ui
+		or previous_portrait != portrait_ui or previous_reduced != _reduce_system_motion
+		or not is_equal_approx(previous_scale, _pixel_scale))
+	if _page_built and not _relayout_pending and layout_changed:
+		_relayout_pending = true
+		_relayout_page.call_deferred()
+
+
+func ui_pixel_scale() -> float:
+	return _pixel_scale
+
+
+func study_frame() -> Rect2:
+	if not mobile_ui:
+		return Rect2(70, 115, 814, 638)
+	var frame := phone_ui.content_frame(self)
+	if not portrait_ui:
+		frame.size.x = minf(frame.size.x, maxf(frame.size.x * 0.69, 412.0 / _pixel_scale))
+	return frame
+
+
+func _relayout_page() -> void:
+	_relayout_pending = false
+	if leaving_lesson:
+		return
+	var dialog := confirmation.duplicate()
+	open_page(page, false, is_instance_valid(tie_notebook))
+	if not dialog.is_empty():
+		confirm_dialog(dialog.title, dialog.details, dialog.action, dialog.callback)
 
 
 func _block_screen(color: Color) -> void:
@@ -173,7 +232,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if is_instance_valid(tie_notebook):
 			tie_notebook.close_lesson()
 		elif overlay.get_child_count() > 0:
-			clear(overlay)
+			_dismiss_confirmation()
 		elif page != "home":
 			navigate("home")
 		get_viewport().set_input_as_handled()
@@ -189,6 +248,11 @@ func sound(kind: String) -> void:
 		audio.play(kind)
 
 
+func narrate_text(text: String) -> void:
+	if is_instance_valid(audio):
+		audio.narrate(text)
+
+
 func apply_audio_prefs() -> void:
 	if is_instance_valid(audio):
 		audio.set_music_enabled(state.prefs.get("music", true))
@@ -201,10 +265,11 @@ func navigate(target: String) -> void:
 		return
 	sound("tab")
 	if target == "map":
-		map_chapter = mini(state.completed / 4, 3)
+		var current := state.next_lesson_index()
+		map_chapter = state.lesson_route(current) if current >= 0 else 2
 	elif target == "shop":
 		preview_outfit = state.outfit
-	if page in STUDY_PAGES and target not in STUDY_PAGES and ui.motion:
+	if page in STUDY_PAGES and target not in STUDY_PAGES and ui.motion and not mobile_ui and is_instance_valid(lesson_notebook):
 		await slide_lesson_out()
 	open_page(target)
 
@@ -224,7 +289,7 @@ func slide_lesson_out() -> void:
 	leaving_lesson = false
 
 
-func open_page(target: String, animate: bool = true) -> void:
+func open_page(target: String, animate: bool = true, keep_overlay: bool = false) -> void:
 	if page_tween and page_tween.is_running():
 		page_tween.kill()
 	if page != target:
@@ -234,14 +299,12 @@ func open_page(target: String, animate: bool = true) -> void:
 			effects.clear()
 		if is_instance_valid(audio) and audio.has_method("stop_voice"):
 			audio.stop_voice()
-	if is_instance_valid(audio) and page == "lesson" and (target != "lesson" or phase == "done"):
-		audio.set_mode("menu")
 	var in_study := page in STUDY_PAGES
 	var opening_study := target in STUDY_PAGES
 	var preserve_stage := (page == target or (in_study and opening_study)) and is_instance_valid(stage)
 	var entering_lesson := not in_study and opening_study
 	page = target
-	ui.motion = state.prefs.get("motion", true)
+	ui.motion = state.prefs.get("motion", true) and not _reduce_system_motion
 	if is_instance_valid(effects):
 		effects.set_reduced_motion(not ui.motion)
 	clear(body, stage if preserve_stage else null)
@@ -250,8 +313,12 @@ func open_page(target: String, animate: bool = true) -> void:
 	tie_face = null
 	clear(hud)
 	clear(navigation)
-	clear(overlay)
-	tie_notebook = null
+	if not keep_overlay:
+		if is_instance_valid(tie_notebook) and is_instance_valid(audio):
+			audio.stop_voice()
+		clear(overlay)
+		tie_notebook = null
+		confirmation = {}
 	if not preserve_stage:
 		stage = null
 	match page:
@@ -259,18 +326,38 @@ func open_page(target: String, animate: bool = true) -> void:
 		"lesson": make_lesson()
 		"map": make_map()
 		"shop": make_shop()
-		"bank": make_bank()
-		"settings": make_settings()
+		"bank":
+			if mobile_ui:
+				phone_ui.bank(self)
+			else:
+				make_bank()
+		"settings":
+			if mobile_ui:
+				phone_ui.settings(self)
+			else:
+				make_settings()
 	make_tie_button()
+	if is_instance_valid(audio):
+		var audio_mode := "menu"
+		match page:
+			"shop": audio_mode = CARE_ROOMS[shop_tab]
+			"bank": audio_mode = "bank"
+			"map", "lesson": audio_mode = "study"
+			"home": audio_mode = "night" if resting else "menu"
+		audio.set_mode(audio_mode)
 	if page == "home" and not resting and not pending_deer_reaction.is_empty():
 		stage_react(pending_deer_reaction)
 		show_effect(pending_deer_reaction, Vector2(735, 479))
 		pending_deer_reaction = ""
-	make_hud()
-	make_navigation()
+	if mobile_ui:
+		phone_ui.header(self)
+		phone_ui.navigation(self)
+	else:
+		make_hud()
+		make_navigation()
 	body.modulate.a = 1.0
 	body.position = Vector2.ZERO
-	if animate and ui.motion and entering_lesson:
+	if animate and ui.motion and entering_lesson and not mobile_ui:
 		var landing := lesson_notebook.position.y
 		lesson_notebook.position.y = -lesson_notebook.size.y * 0.82
 		body.modulate.a = 0.68
@@ -340,22 +427,36 @@ func make_navigation() -> void:
 
 func make_home() -> void:
 	home_room.build(self)
+	if mobile_ui:
+		phone_ui.home(self)
+	elif not resting:
+		ui.button(body, "Галстук-наставник", Rect2(45, 807, 237, 62), open_tie_mentor, UI.MINT, 18)
+
+
+func next_home_action() -> Array:
+	if state.energy < GameState.STUDY_ENERGY:
+		return ["Поспать", rest_pet]
+	if state.hp < GameState.STUDY_MIN or state.food < GameState.STUDY_MIN:
+		return ["Помочь Цуноде", rescue_pet]
+	var index := state.next_lesson_index()
+	return ["К задаче", start_lesson.bind(index, false)] if index >= 0 else ["Выбрать задачу", navigate.bind("map")]
 
 
 func room_status() -> void:
 	var stats := [
-		["Сон", "moon", state.energy, Color("#8066a6")],
+		["Силы", "moon", state.energy, Color("#8066a6")],
 		["Сытость", "food", state.food, Color("#a5652e")],
 		["Здоровье", "heart", state.hp, Color("#b25c64")],
 	]
 	for i in stats.size():
 		var stat: Array = stats[i]
-		var chip := ui.panel(hud, Rect2(hud.size.x * 0.5 - 176 + i * 118, 25, 116, 46), CHROME, CHROME_EDGE, 17)
+		var chip := ui.panel(hud, Rect2(hud.size.x * 0.5 - 209 + i * 140, 23, 135, 49), CHROME, CHROME_EDGE, 17)
 		chip.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.tooltip_text = "%s · %d из %d" % [stat[0], stat[2], GameState.MAX_STAT]
 		ui.icon(chip, stat[1], Rect2(11, 9, 28, 28), stat[3])
-		ui.meter(chip, Rect2(48, 19, 55, 8), float(stat[2]) / GameState.MAX_STAT, stat[3])
+		ui.label(chip, stat[0], Rect2(45, 3, 83, 23), 15, UI.INK, true)
+		ui.meter(chip, Rect2(45, 31, 73, 7), float(stat[2]) / GameState.MAX_STAT, stat[3])
 
 
 func rest_pet() -> void:
@@ -375,7 +476,7 @@ func rest_pet() -> void:
 func _start_nap(nap: int) -> void:
 	stage_react("sleep")
 	sound("sleep")
-	show_effect("sleep", Vector2(345, 509))
+	show_effect("sleep", prop_effect_origin("bed", Vector2(345, 509)))
 	get_tree().create_timer(1.95).timeout.connect(_finish_nap.bind(nap), CONNECT_ONE_SHOT)
 
 
@@ -388,7 +489,7 @@ func _finish_nap(nap: int) -> void:
 		open_page("home", false)
 		stage_react("wake")
 		sound("wake")
-		show_effect("wake", Vector2(350, 545))
+		show_effect("wake", prop_effect_origin("bed", Vector2(350, 545)))
 		notify_player("Оленёнок выспался!", UI.GREEN)
 
 
@@ -408,6 +509,7 @@ func make_stage(room_id: String) -> void:
 	stage.set_outfit(preview_outfit if page == "shop" and shop_tab == 0 else state.outfit)
 	stage.set_reduced_motion(not ui.motion)
 	stage.set_room(room_id, page == "home" and resting)
+	stage.set_portrait(portrait_ui)
 	if stage.has_method("set_resting_mood"):
 		var tired: bool = state.hp < 5 or state.food < 5 or state.energy < GameState.STUDY_ENERGY
 		stage.set_resting_mood("sleeping" if page == "home" and resting else ("tired" if tired else "calm"))
@@ -419,7 +521,7 @@ func make_stage(room_id: String) -> void:
 
 
 func make_tie_button() -> void:
-	if resting:
+	if resting or (mobile_ui and not is_instance_valid(stage)):
 		return
 	var on_deer := is_instance_valid(stage)
 	var bounds := Rect2(1069, 695, 268, 61) if page == "bank" else Rect2(902, 650, 297, 64)
@@ -434,8 +536,7 @@ func make_tie_button() -> void:
 			tie_button.add_theme_stylebox_override(status, StyleBoxEmpty.new())
 		_place_neck_tie()
 	else:
-		ui.label(tie_button, "Галстук-наставник", Rect2(62, 0, bounds.size.x - 73, bounds.size.y),
-			20, UI.GREEN, true)
+		ui.label(tie_button, "Галстук-наставник", Rect2(62, 0, bounds.size.x - 73, bounds.size.y), 20, UI.GREEN, true)
 
 
 func _place_neck_tie() -> void:
@@ -443,7 +544,8 @@ func _place_neck_tie() -> void:
 	tie_button.visible = art.has_area() and is_inside_tree()
 	if not tie_button.visible:
 		return
-	var hit_size := art.size.max(Vector2(54, 62))
+	var min_hit := Vector2.ONE * 44.0 / _pixel_scale if mobile_ui else Vector2(54, 62)
+	var hit_size := art.size.max(min_hit)
 	tie_button.position = art.get_center() - hit_size * 0.5
 	tie_button.size = hit_size
 	tie_button.pivot_offset = hit_size * 0.5
@@ -457,23 +559,24 @@ func open_tie_mentor() -> void:
 	var context: Dictionary = TieGuides.get_guide(page, shop_tab)
 	var source := ""
 	var finish: Callable = Callable()
-	var action_text := "Понятно"
 	if page == "lesson" and not question.is_empty():
 		context = {"title": state.lessons[lesson_index].title, "steps": question.get("steps", [])}
 		source = str(question.get("source", ""))
 		if phase == "read":
 			finish = open_quiz
-			action_text = "К тесту"
 		elif phase == "quiz":
-			action_text = "К задаче"
+			hint_requested = true
+			var active := quiz_question()
+			var hint := str(active.get("hint", "Посмотри, что уже известно."))
+			context.steps = [{"title": "Посмотри на условие", "text": hint,
+				"board": assessment.get("board", []), "mode": "hint"}]
 	elif page == "map" and not state.lessons.is_empty():
-		var next := mini(state.completed, state.lessons.size() - 1)
-		var next_lesson: Dictionary = state.lessons[next]
-		context = {"title": next_lesson.title, "steps": next_lesson.get("steps", [])}
-		source = str(next_lesson.get("source", ""))
-		if state.completed < state.lessons.size():
+		var next := state.next_lesson_index()
+		if next >= 0:
+			var next_lesson: Dictionary = state.lessons[next]
+			context = {"title": next_lesson.title, "steps": next_lesson.get("steps", [])}
+			source = str(next_lesson.get("source", ""))
 			finish = start_lesson.bind(next, false)
-			action_text = "Открыть урок"
 	var steps: Array = context.get("steps", [])
 	if steps.is_empty():
 		return
@@ -486,7 +589,7 @@ func open_tie_mentor() -> void:
 	sound("click")
 	tie_notebook = TieNotebook.new()
 	overlay.add_child(tie_notebook)
-	tie_notebook.show_lesson(self, context.title, steps, source, origin, action_text,
+	tie_notebook.show_lesson(self, context.title, steps, source, origin,
 		_tie_notebook_closed.bind(previous_focus), finish)
 
 
@@ -503,6 +606,16 @@ func _tie_notebook_closed(previous_focus: Control) -> void:
 func stage_react(kind: String) -> void:
 	if is_instance_valid(stage):
 		stage.react(kind)
+
+
+func prop_effect_origin(id: String, fallback: Vector2) -> Vector2:
+	if is_instance_valid(stage):
+		var bounds: Rect2 = stage.prop_bounds(id)
+		if bounds.has_area():
+			return bounds.get_center()
+		if mobile_ui:
+			return stage.pet_bounds().get_center()
+	return fallback
 
 
 func mascot_speak(seconds: float) -> void:
@@ -532,6 +645,8 @@ func section(title: String, subtitle: String) -> void:
 
 func make_map() -> void:
 	make_stage("study")
+	if not mobile_ui:
+		home_room.add_study_hotspot(self)
 	lesson_notebook = LessonNotebook.new().build_index(self)
 
 
@@ -551,30 +666,19 @@ func claim_map_bonus() -> void:
 
 
 func start_lesson(index: int, alternate: bool) -> void:
-	if index < 0 or index >= state.lessons.size():
-		return
-	var is_review := not alternate and index < state.completed
-	var is_new := not alternate and not is_review
-	if resting or index > state.completed or (alternate and index >= state.completed):
-		return
-	if is_new and state.energy < GameState.STUDY_ENERGY:
-		if page != "home":
-			open_page("home")
-		notify_player("Перед уроком можно поспать дома.", UI.LILAC)
-		return
-	if is_new and (state.hp < GameState.STUDY_MIN or state.food < GameState.STUDY_MIN):
-		open_page("home")
+	if resting or not state.can_start_lesson(index, alternate):
 		return
 	lesson_index = index
 	practice = alternate
-	reviewing = is_review
+	reviewing = not alternate and state.is_lesson_done(index)
 	phase = "read"
+	quiz_part = 0
+	hint_requested = false
+	retries = 0
 	feedback = ""
-	rejected.clear()
 	result = {}
 	question = state.lessons[index].alternate if practice else state.lessons[index]
-	answer_order = range(question.opts.size())
-	answer_order.shuffle()
+	assessment = state.assessment_for(index, alternate)
 	open_page("lesson")
 	sound("start")
 	stage_react("start")
@@ -582,57 +686,82 @@ func start_lesson(index: int, alternate: bool) -> void:
 
 func make_lesson() -> void:
 	make_stage("study")
+	if not mobile_ui:
+		home_room.add_study_hotspot(self)
 	lesson_notebook = LessonNotebook.new().build(self)
 
 
 func open_quiz() -> void:
+	if phase != "read" or assessment.is_empty():
+		return
 	if is_instance_valid(audio) and audio.has_method("stop_voice"):
 		audio.stop_voice()
 	sound("click")
 	phase = "quiz"
+	_set_quiz_part(0)
 	open_page("lesson", false)
 	stage_react("think")
 
 
+func quiz_question() -> Dictionary:
+	return assessment.get("first_step", assessment) if quiz_part == 0 else assessment
+
+
+func _set_quiz_part(part: int) -> void:
+	quiz_part = part
+	var step := quiz_question()
+	answer_order = range(step.get("opts", []).size())
+	answer_order.shuffle()
+
+
 func submit_answer(slot: int) -> void:
-	if phase != "quiz" or slot < 0 or slot >= answer_order.size() or slot in rejected:
+	if phase != "quiz" or slot < 0 or slot >= answer_order.size() or overlay.get_child_count() > 0:
 		return
-	if answer_order[slot] != int(question.ok):
-		rejected.append(slot)
-		var second_attempt := rejected.size() > 1
-		feedback = "Остался один вариант. Попробуй его!" if second_attempt else "Ничего страшного. Попробуй другой ответ."
-		pending_deer_reaction = "near_miss" if second_attempt else "wrong"
-		sound("near_miss" if second_attempt else "wrong")
+	var step := quiz_question()
+	var chosen: int = answer_order[slot]
+	if chosen != int(step.ok):
+		retries += 1
+		var messages: Array = step.get("feedback", [])
+		feedback = str(messages[chosen]) if chosen < messages.size() else str(step.get("hint", "Попробуй ещё раз."))
+		var scroll_y := 0
+		var scroll := lesson_notebook.find_children("*", "ScrollContainer", true, false)
+		if not scroll.is_empty():
+			scroll_y = scroll[0].scroll_vertical
+		sound("wrong")
 		open_page("lesson", false)
-		stage_react("wrong_second" if second_attempt else "wrong_first")
-		show_effect("near_miss" if second_attempt else "wrong", Vector2(1135, 401))
+		scroll = lesson_notebook.find_children("*", "ScrollContainer", true, false)
+		if not scroll.is_empty():
+			scroll[0].set_deferred("scroll_vertical", scroll_y)
+		stage_react("reassure")
 		return
-	var first_try := rejected.is_empty()
-	var previous_best: int = state.best_streak
+	if quiz_part == 0:
+		feedback = ""
+		_set_quiz_part(1)
+		open_page("lesson", false)
+		sound("mentor_prop")
+		stage_react("think")
+		return
+	var independent := retries == 0 and not hint_requested
 	if reviewing:
-		result = {"ok": true, "reward": 0}
+		result = {"ok": true, "reward": 0, "independent": independent}
 	elif practice:
-		result = state.finish_practice(lesson_index, first_try)
+		result = state.finish_practice(lesson_index, independent)
 	else:
-		result = state.finish_lesson(lesson_index, first_try)
+		result = state.finish_lesson(lesson_index, independent)
 	if not result.get("ok", false):
 		notify_player(result.get("message", "Не удалось завершить урок."), UI.PINK)
 		return
 	phase = "done"
-	var beat := "first_try" if first_try else "correct_retry"
-	var cue := "correct" if first_try else "reward"
+	var beat := "correct" if independent else "correct_retry"
+	var cue := "correct"
 	if not practice and not reviewing:
-		if state.completed == state.lessons.size():
+		if state.next_lesson_index() < 0 and state.lesson_route(lesson_index) < 2:
 			beat = "finish"
 			cue = "finish"
-			result["achievement"] = "Достижение: весь маршрут пройден"
+			result["achievement"] = "Основной маршрут пройден"
 		elif result.get("season_changed", false):
 			beat = "level"
 			cue = "level"
-		elif state.completed == 1 or (state.best_streak > previous_best and state.best_streak % 3 == 0):
-			beat = "achievement"
-			cue = "reward"
-			result["achievement"] = "Достижение: первый урок" if state.completed == 1 else "Достижение: %d верных с первой попытки подряд" % state.best_streak
 	open_page("lesson", false)
 	pending_deer_reaction = "achievement" if beat == "finish" else beat
 	sound(cue)
@@ -642,6 +771,10 @@ func submit_answer(slot: int) -> void:
 
 func make_shop() -> void:
 	make_stage(CARE_ROOMS[shop_tab])
+	home_room.add_shop_hotspot(self)
+	if mobile_ui:
+		phone_ui.shop(self)
+		return
 	var wardrobe := shop_tab == 0
 	var room_titles := ["Гардероб", "Кухня", "Аптечка"]
 	var tabs := ["Одежда", "Еда", "Лечение"]
@@ -741,7 +874,17 @@ func choose_item(key: String) -> void:
 		sound("wrong")
 		return
 	sound("click")
-	confirm_dialog(item.name, "%s. Цена: %s." % [ITEMS[key][0], coin_amount(item.price)], "Купить", buy_item.bind(key))
+	var payment := "%s → %s в кошельке" % [coin_amount(state.coins), coin_amount(state.coins - int(item.price))]
+	var impact: String = ITEMS[key][0]
+	match item.kind:
+		"food":
+			var next_food := mini(GameState.MAX_STAT, state.food + int(item.food))
+			impact = "Сытость %d → %d" % [state.food, next_food]
+			if item.has("hp"):
+				impact += " · Здоровье %d → %d" % [state.hp, maxi(GameState.MIN_STAT, state.hp + int(item.hp))]
+		"med":
+			impact = "Здоровье %d → %d" % [state.hp, GameState.MAX_STAT]
+	confirm_dialog(item.name, "%s\n%s" % [payment, impact], "Купить", buy_item.bind(key))
 
 
 func buy_item(key: String) -> void:
@@ -757,7 +900,8 @@ func buy_item(key: String) -> void:
 	var event := "dress" if kind == "clothes" else ("eat" if kind == "food" else "recover")
 	sound("care" if event == "recover" else event)
 	stage_react(event)
-	show_effect(event, Vector2(1104, 442))
+	var prop: String = ["wardrobe", "food", "care"][shop_tab]
+	show_effect(event, prop_effect_origin(prop, Vector2(1104, 442)))
 	notify_player("%s · готово" % GameState.SHOP[key].name, UI.GREEN)
 
 
@@ -800,7 +944,7 @@ func move_coins(amount: int) -> void:
 
 func make_settings() -> void:
 	section("Настройки", "Выбери, что тебе удобно.")
-	var settings := [["music", "Музыка"], ["effects", "Звуки игры"], ["voice", "Голос оленёнка"], ["motion", "Анимации и частицы"]]
+	var settings := [["music", "Музыка"], ["effects", "Звуки игры"], ["voice", "Голос и реплики"], ["motion", "Анимации и частицы"]]
 	ui.panel(body, Rect2(100, 273, 754, 467), UI.WHITE, UI.BORDER, 24)
 	for i in settings.size():
 		var key: String = settings[i][0]
@@ -848,15 +992,31 @@ func reset_progress() -> void:
 
 func confirm_dialog(title: String, details: String, action: String, callback: Callable) -> void:
 	clear(overlay)
+	confirmation = {"title": title, "details": details, "action": action, "callback": callback}
 	_block_screen(Color("#18332b70"))
 	var former_focus := get_viewport().gui_get_focus_owner()
 	if former_focus:
 		former_focus.release_focus()
-	var card := ui.panel(overlay, Rect2(392, 275, 656, 322), UI.WHITE, UI.BORDER, 25)
-	ui.label(card, title, Rect2(32, 26, 591, 66), 33, UI.INK, true, HORIZONTAL_ALIGNMENT_LEFT, true)
-	ui.label(card, details, Rect2(32, 104, 587, 94), 23, UI.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var cancel := ui.button(card, "Отмена", Rect2(32, 228, 270, 58), clear.bind(overlay), UI.TILE, 23)
-	var accept := ui.button(card, action, Rect2(325, 228, 297, 58), callback, UI.GREEN, 23)
+	var card: Control
+	var cancel: Button
+	var accept: Button
+	if mobile_ui:
+		var width := minf(376.0, safe_frame.size.x * _pixel_scale - 22.0)
+		var height := 231.0
+		var size_in_game := Vector2(width, height) / _pixel_scale
+		var host := phone_ui.mount(self, overlay, Rect2(safe_frame.get_center() - size_in_game * 0.5, size_in_game))
+		card = ui.panel(host, Rect2(0, 0, width, height), UI.WHITE, UI.BORDER, 19)
+		ui.label(card, title, Rect2(15, 10, width - 30, 53), 22, UI.INK, true, HORIZONTAL_ALIGNMENT_LEFT, true)
+		ui.label(card, details, Rect2(15, 65, width - 30, 99), 16, UI.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, true)
+		cancel = ui.button(card, "Отмена", Rect2(14, 176, width * 0.5 - 20, 45), _dismiss_confirmation, UI.TILE, 16)
+		accept = ui.button(card, action, Rect2(width * 0.5 + 5, 176, width * 0.5 - 20, 45),
+			_accept_confirmation.bind(callback), UI.GREEN, 16)
+	else:
+		card = ui.panel(overlay, Rect2(392, 275, 656, 322), UI.WHITE, UI.BORDER, 25)
+		ui.label(card, title, Rect2(32, 26, 591, 66), 33, UI.INK, true, HORIZONTAL_ALIGNMENT_LEFT, true)
+		ui.label(card, details, Rect2(32, 104, 587, 94), 23, UI.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, true)
+		cancel = ui.button(card, "Отмена", Rect2(32, 228, 270, 58), _dismiss_confirmation, UI.TILE, 23)
+		accept = ui.button(card, action, Rect2(325, 228, 297, 58), _accept_confirmation.bind(callback), UI.GREEN, 23)
 	cancel.focus_next = cancel.get_path_to(accept)
 	cancel.focus_previous = cancel.get_path_to(accept)
 	accept.focus_next = accept.get_path_to(cancel)
@@ -864,12 +1024,31 @@ func confirm_dialog(title: String, details: String, action: String, callback: Ca
 	cancel.grab_focus()
 
 
+func _dismiss_confirmation() -> void:
+	confirmation = {}
+	clear(overlay)
+
+
+func _accept_confirmation(callback: Callable) -> void:
+	_dismiss_confirmation()
+	callback.call()
+
+
 func notify_player(message: String, color: Color) -> void:
 	clear(toast_layer)
 	toast_sequence += 1
 	var sequence := toast_sequence
-	var toast := ui.panel(toast_layer, Rect2(379, 729, 682, 60), UI.WHITE, UI.BORDER, 15)
-	ui.label(toast, message, Rect2(15, 3, 652, 54), 20, color, true, HORIZONTAL_ALIGNMENT_CENTER, true)
+	if mobile_ui:
+		var width := minf(390.0, safe_frame.size.x * _pixel_scale - 24.0)
+		var area := safe_frame.size * _pixel_scale
+		var offset := Vector2((area.x - width) * 0.5, area.y - 120.0)
+		var host := phone_ui.mount(self, toast_layer, Rect2(safe_frame.position + offset / _pixel_scale,
+			Vector2(width, 50) / _pixel_scale))
+		var toast := ui.panel(host, Rect2(0, 0, width, 50), UI.WHITE, UI.BORDER, 14)
+		ui.label(toast, message, Rect2(10, 3, width - 20, 44), 15, color, true, HORIZONTAL_ALIGNMENT_CENTER, true)
+	else:
+		var toast := ui.panel(toast_layer, Rect2(379, 729, 682, 60), UI.WHITE, UI.BORDER, 15)
+		ui.label(toast, message, Rect2(15, 3, 652, 54), 20, color, true, HORIZONTAL_ALIGNMENT_CENTER, true)
 	await get_tree().create_timer(3.35).timeout
 	if sequence == toast_sequence:
 		clear(toast_layer)

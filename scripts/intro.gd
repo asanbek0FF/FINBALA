@@ -8,6 +8,11 @@ const GAME_SCENE := "res://scenes/main.tscn"
 
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		var browser := JavaScriptBridge.get_interface("window")
+		if browser and bool(browser.finbalaReduceMotion):
+			call_deferred("_open_game")
+			return
 	logo.pivot_offset = logo.size * 0.5
 	logo.scale = Vector2.ONE * 1.28
 	logo.rotation = -0.14
@@ -20,5 +25,9 @@ func _ready() -> void:
 	reveal.tween_property(title, "modulate:a", 1.0, 0.8).set_delay(0.32)
 	reveal.tween_property(logo.material, "shader_parameter/light", 1.55, 1.0).from(-0.15).set_delay(0.42)
 	await reveal.finished
+	_open_game()
+
+
+func _open_game() -> void:
 	if get_tree().change_scene_to_file(GAME_SCENE) != OK:
 		status.text = "Не удалось загрузить игру."
