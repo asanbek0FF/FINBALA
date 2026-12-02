@@ -23,7 +23,8 @@ func _ready() -> void:
 	reveal.tween_property(logo, "rotation", 0.0, 1.25)
 	reveal.tween_property(logo, "modulate:a", 1.0, 0.8)
 	reveal.tween_property(title, "modulate:a", 1.0, 0.8).set_delay(0.32)
-	reveal.tween_property(logo.material, "shader_parameter/light", 1.55, 1.0).from(-0.15).set_delay(0.42)
+	if logo.material is ShaderMaterial:
+		reveal.tween_property(logo.material, "shader_parameter/light", 1.55, 1.0).from(-0.15).set_delay(0.42)
 	await reveal.finished
 	_open_game()
 

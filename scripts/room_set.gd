@@ -3,6 +3,7 @@ extends Node3D
 const BACK := -4.8
 const FLOOR_SHADER = preload("res://assets/art/room_floor.gdshader")
 const ATMOSPHERE_SHADER = preload("res://assets/art/room_atmosphere.gdshader")
+const BEAM_SHADER = preload("res://assets/art/room_light_beam.gdshader")
 const MAPLE := Color("#d8a575")
 const CREAM := Color("#f2e5ce")
 const PALETTES := {
@@ -44,11 +45,11 @@ var _materials: Dictionary = {}
 var _beveled_meshes: Dictionary = {}
 var _environment: Environment
 var _key: SpotLight3D
-var _fill: OmniLight3D
-var _lamp: OmniLight3D
+var _fill: SpotLight3D
+var _lamp: SpotLight3D
+var _beam_mesh: CylinderMesh
 var _sky: StandardMaterial3D
 var _floor: ShaderMaterial
-var _lamp_haze: ShaderMaterial
 var _night_marks: Node3D
 var _wardrobe_doors: Array[Node3D] = []
 var _care_lid: Node3D
@@ -86,8 +87,6 @@ func prop_region(id: String) -> AABB:
 
 func set_motion(enabled: bool) -> void:
 	motion = enabled
-	if is_instance_valid(_lamp_haze):
-		_lamp_haze.set_shader_parameter("animate", enabled)
 	if is_instance_valid(_steam):
 		(_steam.material_override as ShaderMaterial).set_shader_parameter("animate", enabled)
 	if not enabled and _prop_tween and _prop_tween.is_running():
@@ -323,7 +322,7 @@ func _kitchen() -> void:
 	_cylinder(Vector3(4.57, 1.08, 1.53), 0.385, 0.35, 0.042, Color("#efc781"))
 	_food_piece = _ball(Vector3(4.57, 1.14, 1.56), Vector3(0.28, 0.20, 0.23), Color("#ecb25d"), false)
 	_food_piece.hide()
-	_steam = _atmosphere(Vector3(4.57, 1.61, 1.57), Vector2(0.82, 1.04), 1, Color("#fff6e9"))
+	_steam = _steam_effect(Vector3(4.57, 1.61, 1.57), Vector2(0.82, 1.04), Color("#fff6e9"))
 	(_steam.material_override as ShaderMaterial).set_shader_parameter("strength", 0.27)
 
 
@@ -452,19 +451,12 @@ func _wall_print(center: Vector2, color: Color) -> void:
 
 func _lamp_model(at: Vector3) -> void:
 	_cylinder(at + Vector3(0, 0.045, 0), 0.25, 0.28, 0.09, MAPLE)
-	_rod(at + Vector3(0, 0.07, 0), at + Vector3(0, 0.69, 0), 0.044, Color("#ad8261"))
-	_cylinder(at + Vector3(0, 0.70, 0), 0.27, 0.43, 0.47, Color("#ffdd9c"))
-	_lamp = OmniLight3D.new()
-	_lamp.position = at + Vector3(0, 0.40, 0.29)
-	_lamp.light_color = Color("#ffc385")
-	_lamp.omni_range = 7.4
-	_lamp.omni_attenuation = 1.65
-	_lamp.shadow_enabled = true
-	_lamp.shadow_bias = 0.13
-	_lamp.shadow_normal_bias = 0.60
-	var bulb := _ball(at + Vector3(0, 0.46, 0.27), Vector3(0.18, 0.12, 0.17), Color("#ffdfb6"), false)
-	_self_lit_bulb(bulb, Color("#ffdfb6"))
-	add_child(_lamp)
+	_rod(at + Vector3(0, 0.07, -0.15), at + Vector3(0, 0.82, -0.15), 0.044, Color("#ad8261"))
+	_lamp_shade(at + Vector3(0, 0.70, 0), 0.27, 0.43, 0.47, Color("#ffdd9c"))
+	var color := Color("#ffdfb6")
+	var bulb := _ball(at + Vector3(0, 0.46, 0.03), Vector3(0.18, 0.14, 0.17), color, false)
+	_lamp = _fixture_light("BedsideLamp", bulb, at + Vector3(-1.48, -0.24, 0.74), color, 58.0, 6.1, 1.05)
+	_lamp.spot_attenuation = 2.0
 
 
 func _rug(at: Vector3, color: Color) -> void:
@@ -483,8 +475,8 @@ func _build_lights() -> void:
 	var world_light := WorldEnvironment.new()
 	_environment = Environment.new()
 	_environment.background_mode = Environment.BG_COLOR
-	_environment.background_color = Color("#393347")
-	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	_environment.background_color = Color("#c8beb7")
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_sky_contribution = 0.0
 	world_light.environment = _environment
 	add_child(world_light)
@@ -493,89 +485,114 @@ func _build_lights() -> void:
 	var source: Vector3 = lighting[0]
 	var warm: Color = lighting[1]
 	var cool: Color = lighting[2]
-	var direction_target := pet_stand() + Vector3(0.05, 1.90, -0.48)
 	var fill_source := Vector3(3.10, 4.28, 3.80) if room_id == "bedroom" else Vector3(6.24, 4.75, 3.25)
-	_hanging_lamp(source, warm, 0.69)
-	_hanging_lamp(fill_source, cool, 0.48)
-
-	_key = SpotLight3D.new()
-	_key.position = source
-	_key.light_color = warm
-	_key.spot_range = 17.5
-	_key.spot_attenuation = 1.45
-	_key.spot_angle = 63.0
-	_key.spot_angle_attenuation = 0.53
+	var key_diffuser := _hanging_lamp(source, warm, 0.69)
+	var fill_diffuser := _hanging_lamp(fill_source, cool, 0.48)
+	_key = _fixture_light("CeilingKey", key_diffuser, pet_stand() + Vector3(0.05, 1.85, -0.70),
+		warm, 59.0, 15.5, 2.0)
 	_key.shadow_enabled = true
-	_key.shadow_bias = 0.10
-	_key.shadow_normal_bias = 0.62
-	_key.shadow_blur = 1.7
-	_key.shadow_opacity = 0.78
-	add_child(_key)
-	_key.look_at(direction_target)
-
-	_fill = OmniLight3D.new()
-	_fill.position = fill_source
-	_fill.light_color = cool
-	_fill.omni_range = 16.0
-	_fill.omni_attenuation = 1.50
-	add_child(_fill)
-	_spot_haze(source, direction_target, warm)
+	_key.shadow_bias = 0.07
+	_key.shadow_normal_bias = 0.52
+	_key.shadow_opacity = 0.46
+	_fill = _fixture_light("CeilingFill", fill_diffuser, fill_source + Vector3(-1.45, -4.25, -2.25),
+		cool, 62.0, 12.5, 1.55)
 	_apply_light(0.0)
 
 
-func _hanging_lamp(at: Vector3, color: Color, width: float) -> void:
+func _hanging_lamp(at: Vector3, color: Color, width: float) -> MeshInstance3D:
 	_rod(at + Vector3.UP * 0.38, at + Vector3.UP * 2.9, 0.029, Color("#806257"))
-	_cylinder(at + Vector3.UP * 0.25, width * 0.53, width, 0.43, Color("#c79a7c"))
-	var diffuser := _cylinder(at + Vector3.UP * 0.05, width * 0.88, width * 0.88, 0.075, color)
-	diffuser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_self_lit_bulb(diffuser, color)
+	_lamp_shade(at + Vector3.UP * 0.25, width * 0.53, width, 0.43, Color("#c79a7c"))
+	return _cylinder(at + Vector3.UP * 0.05, width * 0.88, width * 0.88, 0.075, color)
 
 
-func _self_lit_bulb(mesh: MeshInstance3D, color: Color) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color.lightened(0.27)
-	mesh.material_override = material
+func _lamp_shade(at: Vector3, top: float, bottom: float, height: float, color: Color) -> void:
+	var shade := CylinderMesh.new()
+	shade.top_radius = top
+	shade.bottom_radius = bottom
+	shade.height = height
+	shade.cap_bottom = false
+	shade.radial_segments = 24
+	shade.rings = 0
+	_mesh(shade, at, color, false)
 
 
-func _spot_haze(at: Vector3, target: Vector3, color: Color) -> void:
-	var geometry := CylinderMesh.new()
-	geometry.top_radius = 0.53
-	geometry.bottom_radius = 2.62
-	geometry.height = 5.0
-	geometry.cap_top = false
-	geometry.cap_bottom = false
-	geometry.radial_segments = 28
-	var ray := at.direction_to(target)
-	var beam := _mesh(geometry, at + ray * (geometry.height * 0.5), color, false)
-	beam.basis = Basis.looking_at(ray) * Basis(Vector3.RIGHT, PI * 0.5)
-	_lamp_haze = ShaderMaterial.new()
-	_lamp_haze.shader = ATMOSPHERE_SHADER
-	_lamp_haze.set_shader_parameter("mode", 2)
-	_lamp_haze.set_shader_parameter("tint", color)
-	_lamp_haze.set_shader_parameter("animate", motion)
-	beam.material_override = _lamp_haze
+func _fixture_light(fixture_name: String, bulb: MeshInstance3D, target: Vector3, color: Color,
+		angle: float, reach: float, beam_length: float) -> SpotLight3D:
+	var light := SpotLight3D.new()
+	light.name = fixture_name
+	light.position = bulb.position
+	light.basis = Basis.looking_at(bulb.position.direction_to(target))
+	light.light_color = color
+	light.light_specular = 0.32
+	light.spot_range = reach
+	light.spot_angle = angle
+	light.spot_attenuation = 1.65
+	light.spot_angle_attenuation = 1.20
+	add_child(light)
+
+	var diffuser := StandardMaterial3D.new()
+	diffuser.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb.material_override = diffuser
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bulb.reparent(light)
+	bulb.name = "Diffuser"
+
+	if _beam_mesh == null:
+		_beam_mesh = CylinderMesh.new()
+		_beam_mesh.height = 1.0
+		_beam_mesh.top_radius = 0.0
+		_beam_mesh.bottom_radius = 1.0
+		_beam_mesh.cap_top = false
+		_beam_mesh.cap_bottom = false
+		_beam_mesh.radial_segments = 12
+		_beam_mesh.rings = 0
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	beam.mesh = _beam_mesh
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Rotate the cone so its apex is at the diffuser and its axis is the light's local -Z.
+	var radius := tan(deg_to_rad(angle)) * beam_length
+	beam.rotation.x = PI * 0.5
+	beam.scale = Vector3(radius, beam_length, radius)
+	beam.position = Vector3.FORWARD * (beam_length * 0.5)
+	var material := ShaderMaterial.new()
+	material.shader = BEAM_SHADER
+	material.set_shader_parameter("tint", color)
+	beam.material_override = material
+	light.add_child(beam)
+	return light
+
+
+func _fixture_energy(light: SpotLight3D, energy: float, beam_strength: float) -> void:
+	light.light_energy = energy
+	var bulb := light.get_node("Diffuser") as MeshInstance3D
+	(bulb.material_override as StandardMaterial3D).albedo_color = \
+		Color("#918277").lerp(light.light_color.lightened(0.30), clampf(energy * 0.82, 0.0, 1.0))
+	var beam := light.get_node("Beam") as MeshInstance3D
+	beam.visible = beam_strength > 0.005
+	(beam.material_override as ShaderMaterial).set_shader_parameter("strength", beam_strength)
 
 
 func _apply_light(night: float) -> void:
 	_night = night
-	_key.light_energy = lerpf(4.1, 0.14, night)
-	_fill.light_energy = lerpf(2.55, 0.71, night)
-	_sky.albedo_color = Color("#8c9ba6").lerp(Color("#30364e"), night)
-	_lamp_haze.set_shader_parameter("strength", lerpf(0.73, 0.02, night))
+	_environment.ambient_light_color = Color("#fff7eb").lerp(Color("#e6e9ff"), night)
+	_environment.ambient_light_energy = lerpf(0.74, 0.49, night)
+	_environment.background_color = Color("#c8beb7").lerp(Color("#7d788b"), night)
+	_fixture_energy(_key, lerpf(2.20, 0.24, night), lerpf(0.046, 0.0, night))
+	_fixture_energy(_fill, lerpf(1.55, 0.22, night), lerpf(0.029, 0.0, night))
+	_sky.albedo_color = Color("#a8c9df").lerp(Color("#5d668b"), night)
 	if is_instance_valid(_night_marks) and _night_marks.is_inside_tree():
 		_night_marks.visible = night > 0.57
 	if is_instance_valid(_lamp):
-		_lamp.light_energy = lerpf(1.18, 4.05, night)
+		_fixture_energy(_lamp, lerpf(0.65, 2.25, night), lerpf(0.025, 0.060, night))
 
 
-func _atmosphere(at: Vector3, dimensions: Vector2, mode: int, color: Color) -> MeshInstance3D:
+func _steam_effect(at: Vector3, dimensions: Vector2, color: Color) -> MeshInstance3D:
 	var plane := QuadMesh.new()
 	plane.size = dimensions
 	var effect := _mesh(plane, at, color, false)
 	var material := ShaderMaterial.new()
 	material.shader = ATMOSPHERE_SHADER
-	material.set_shader_parameter("mode", mode)
 	material.set_shader_parameter("tint", color)
 	material.set_shader_parameter("animate", motion)
 	effect.material_override = material
