@@ -94,13 +94,19 @@
     <button id="fullscreen" type="button" aria-label="На весь экран" title="На весь экран" hidden></button>
   </main>
   <script>
-    const config = {"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 16054204, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+    const config = {"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 16055596, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
     const engineUrl = new URL("index.wasm", location.href);
+    const packUrl = new URL("index.pck", location.href);
+    const packRevision = "b49badba933c";
     const fetchFile = window.fetch.bind(window);
 
     window.fetch = async (resource, options) => {
       const path = resource instanceof Request ? resource.url : resource;
       const url = new URL(path, location.href);
+      if (url.href === packUrl.href) {
+        url.searchParams.set("v", packRevision);
+        return fetchFile(url, options);
+      }
       if (url.href !== engineUrl.href) return fetchFile(resource, options);
       const compressed = await fetchFile(new URL("index.wasm.gz", location.href), options);
       if (!compressed.ok) return compressed;
@@ -121,12 +127,13 @@
     const message = document.getElementById("message");
     const reload = document.getElementById("reload");
     const fullscreen = document.getElementById("fullscreen");
-    const phonePortrait = matchMedia("(orientation: portrait) and (any-pointer: coarse)");
+    const touchInput = matchMedia("(pointer: coarse)");
+    const phonePortrait = matchMedia("(orientation: portrait) and (pointer: coarse)");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const standalone = matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
     const isFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement || miniApp?.isFullscreen;
-    const screenMargins = { x: 0, y: 0 };
-    window.finbalaScreenMargins = screenMargins;
+    const screenLayout = { width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
+    window.finbalaScreenLayout = screenLayout;
     window.finbalaReduceMotion = reducedMotion.matches;
     window.finbalaGameReady = false;
 
@@ -139,18 +146,24 @@
     function resizeCanvas() {
       const box = canvas.getBoundingClientRect();
       if (!box.width || !box.height) return;
-      const density = Math.min(window.devicePixelRatio || 1, matchMedia("(any-pointer: coarse)").matches ? 1.5 : 2);
+      const pixelBudget = touchInput.matches ? 2_800_000 : 8_300_000;
+      const density = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(pixelBudget / (box.width * box.height)));
       const width = Math.round(box.width * density);
       const height = Math.round(box.height * density);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
 
       const safe = safeArea.getBoundingClientRect();
-      const x = Math.max(0, safe.left - box.left, box.right - safe.right) / box.width;
-      const y = Math.max(0, safe.top - box.top, box.bottom - safe.bottom) / box.height;
-      if (screenMargins.x === x && screenMargins.y === y) return;
-      screenMargins.x = x;
-      screenMargins.y = y;
+      const layout = {
+        width: box.width,
+        height: box.height,
+        left: Math.max(0, safe.left - box.left),
+        top: Math.max(0, safe.top - box.top),
+        right: Math.max(0, box.right - safe.right),
+        bottom: Math.max(0, box.bottom - safe.bottom),
+      };
+      if (Object.keys(layout).every(key => layout[key] === screenLayout[key])) return;
+      Object.assign(screenLayout, layout);
       window.dispatchEvent(new Event("finbala-safe-area"));
     }
 
@@ -235,11 +248,14 @@
         });
         app.onEvent("safeAreaChanged", resizeCanvas);
         app.onEvent("contentSafeAreaChanged", resizeCanvas);
+        app.onEvent("viewportChanged", resizeCanvas);
       }
       const observer = new ResizeObserver(resizeCanvas);
       observer.observe(canvas);
       observer.observe(safeArea);
       window.addEventListener("resize", resizeCanvas);
+      window.visualViewport?.addEventListener("resize", resizeCanvas);
+      touchInput.addEventListener("change", resizeCanvas);
       document.addEventListener("fullscreenchange", updateFullscreenButton);
       document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
       phonePortrait.addEventListener("change", updateFullscreenButton);

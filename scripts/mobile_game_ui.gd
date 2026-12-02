@@ -3,7 +3,7 @@ extends RefCounted
 const UI = preload("res://scripts/arcade_ui.gd")
 const PAD := 12.0
 const TOP := 52.0
-const DOCK := 60.0
+const DOCK := 54.0
 const SHELL := Color("#fff9eef5")
 const EDGE := Color("#e3d9c4")
 
@@ -22,6 +22,14 @@ func content_frame(game: Variant) -> Rect2:
 	var margins := Vector2(PAD, TOP + 9) / pixels
 	return Rect2(game.safe_frame.position + margins,
 		game.safe_frame.size - Vector2(PAD * 2, TOP + DOCK + 19) / pixels)
+
+
+func centered_panel_frame(game: Variant) -> Rect2:
+	var frame := content_frame(game)
+	var width := minf(frame.size.x, 472.0 / game.ui_pixel_scale())
+	frame.position.x += (frame.size.x - width) * 0.5
+	frame.size.x = width
+	return frame
 
 
 func header(game: Variant) -> void:
@@ -65,14 +73,14 @@ func navigation(game: Variant) -> void:
 		var item: Array = destinations[i]
 		var selected: bool = game.page == item[0] or (game.page == "lesson" and i == 1)
 		var tone: Color = item[3]
-		var button: Button = ui.button(dock, "", Rect2(8 + i * width, 4, width - 2, 51),
+		var button: Button = ui.button(dock, "", Rect2(8 + i * width, 3, width - 2, 48),
 			game.navigate.bind(item[0]), tone.lightened(0.47) if selected else SHELL, 13, game.resting)
 		if not selected:
 			button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		var color := UI.GREEN if selected else UI.MUTED
 		button.accessibility_name = item[1]
 		ui.icon(button, item[2], Rect2((width - 21) * 0.5, 5, 20, 20), color)
-		ui.label(button, item[1], Rect2(0, 27, width - 2, 20), 13, color, true, HORIZONTAL_ALIGNMENT_CENTER)
+		ui.label(button, item[1], Rect2(0, 24, width - 2, 20), 13, color, true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func home(game: Variant) -> void:
@@ -91,9 +99,9 @@ func home(game: Variant) -> void:
 		var stat: Array = stats[index]
 		var card_width := stat_width / 3.0 - 4.0
 		var card: Panel = ui.panel(host, Rect2(left + index * stat_width / 3.0, 0, card_width, 42), SHELL, EDGE, 12)
-		ui.icon(card, stat[1], Rect2(7, 8, 20, 20), stat[3])
-		ui.label(card, stat[0], Rect2(31, 4, card_width - 34, 19), 12, UI.INK, true)
-		ui.meter(card, Rect2(31, 28, card_width - 40, 6), stat[2] / 10.0, stat[3])
+		ui.icon(card, stat[1], Rect2(6, 9, 17, 17), stat[3])
+		ui.label(card, stat[0], Rect2(25, 4, card_width - 28, 19), 12, UI.INK, true)
+		ui.meter(card, Rect2(25, 28, card_width - 33, 6), stat[2] / 10.0, stat[3])
 	if game.resting:
 		return
 	var actions_width := minf(width, 410.0)
@@ -168,7 +176,7 @@ func shop_item(game: Variant, parent: Control, key: String, y: float, width: flo
 
 
 func bank(game: Variant) -> void:
-	var host := mount(game, game.body, content_frame(game))
+	var host := mount(game, game.body, centered_panel_frame(game))
 	var ui: Variant = game.ui
 	var list := scroll_content(game, host, 11, 357)
 	var width := list.custom_minimum_size.x
@@ -192,7 +200,7 @@ func bank(game: Variant) -> void:
 
 
 func settings(game: Variant) -> void:
-	var host := mount(game, game.body, content_frame(game))
+	var host := mount(game, game.body, centered_panel_frame(game))
 	var ui: Variant = game.ui
 	var list := scroll_content(game, host, 12, 427 if OS.has_feature("web") else 368)
 	var width := list.custom_minimum_size.x

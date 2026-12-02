@@ -168,10 +168,13 @@ class RoomPropTarget extends Button:
 		var foot_room := tap * 1.78 if mobile else 98.0
 		var center := Vector2(projected.get_center().x, projected.end.y + (tap * 0.42 if prop == "food" else 0.0))
 		if mobile and bedroom_index >= 0:
-			# Keep the room controls separable when portrait clips the furniture.
-			var lanes := [0.17, 0.50, 0.83] if game.get("portrait_ui") else [0.18, 0.68, 0.85]
-			var lane_center: float = safe.position.x + safe.size.x * lanes[bedroom_index]
-			center.x = clampf(center.x, lane_center - width * 0.17, lane_center + width * 0.17)
+			if game.get("portrait_ui"):
+				center.x = safe.position.x + safe.size.x * (float(bedroom_index) + 0.5) / 3.0
+				center.y = safe.end.y - 141.0 / pixel_scale
+			else:
+				var lanes := [0.18, 0.68, 0.85]
+				var lane_center: float = safe.position.x + safe.size.x * lanes[bedroom_index]
+				center.x = clampf(center.x, lane_center - width * 0.17, lane_center + width * 0.17)
 		var badge := Rect2(Vector2.ZERO, Vector2(width, tap))
 		badge.position = (center - badge.size * 0.5).clamp(safe.position + Vector2(6, 0),
 			safe.end - badge.size - Vector2(6, foot_room))

@@ -1,4 +1,4 @@
-extends SubViewportContainer
+extends TextureRect
 
 signal pet_moved(bounds: Rect2)
 signal bed_settled
@@ -132,9 +132,9 @@ var _speech_duration := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stretch = true
-	if OS.has_feature("web"):
-		stretch_shrink = 2
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stretch_mode = TextureRect.STRETCH_SCALE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	_world = SubViewport.new()
 	_world.name = "RoomWorld"
@@ -143,6 +143,7 @@ func _ready() -> void:
 	_world.msaa_3d = Viewport.MSAA_2X if OS.has_feature("web") else Viewport.MSAA_4X
 	_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(_world)
+	texture = _world.get_texture()
 
 	_actor = Node3D.new()
 	_actor.name = "PetStand"
@@ -195,10 +196,18 @@ func is_approaching_bed() -> bool:
 	return _asleep and _bed_transition
 
 
-func fit_screen(bounds: Rect2, reference_height: float) -> void:
+func fit_screen(bounds: Rect2, reference_height: float, raster_size: Vector2i, mobile: bool) -> void:
 	position = bounds.position
 	size = bounds.size
 	_reference_height = maxf(1.0, reference_height)
+	if OS.has_feature("web"):
+		# Budget the 3D framebuffer separately so text stays at canvas resolution.
+		var budget := 2_350_000.0 if mobile else 4_500_000.0
+		var pixel_count := maxf(1.0, float(raster_size.x) * raster_size.y)
+		var density := minf(1.0, sqrt(budget / pixel_count))
+		_world.size = Vector2i((Vector2(raster_size) * density).round()).max(Vector2i(2, 2))
+	else:
+		_world.size = Vector2i(size.round()).max(Vector2i(2, 2))
 	_update_camera_projection()
 
 
@@ -280,7 +289,10 @@ func _update_camera_projection() -> void:
 	if not is_instance_valid(_camera) or size.y < 2.0:
 		return
 	var half_fov := deg_to_rad(_camera_fov * 0.5)
-	_camera.fov = rad_to_deg(2.0 * atan(tan(half_fov) * maxf(1.0, size.y) / _reference_height))
+	var height_scale := maxf(1.0, size.y) / _reference_height
+	if _portrait:
+		height_scale = minf(height_scale, 1.85)
+	_camera.fov = rad_to_deg(2.0 * atan(tan(half_fov) * height_scale))
 	pet_moved.emit(pet_bounds())
 	projection_changed.emit()
 

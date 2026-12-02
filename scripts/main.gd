@@ -136,35 +136,40 @@ func _process(_delta: float) -> void:
 func _layout_screen() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	var margins := Vector2.ZERO
+	var inset_start := Vector2.ZERO
+	var inset_end := Vector2.ZERO
+	var visible_size := Vector2(get_window().size)
 	var previous_reduced := _reduce_system_motion
 	if browser:
-		var insets: Variant = browser.finbalaScreenMargins
-		if insets:
-			margins = Vector2(float(insets.x), float(insets.y))
+		var layout: Variant = browser.finbalaScreenLayout
+		if layout and float(layout.width) > 0.0 and float(layout.height) > 0.0:
+			visible_size = Vector2(float(layout.width), float(layout.height))
+			inset_start = Vector2(float(layout.left), float(layout.top)) / visible_size
+			inset_end = Vector2(float(layout.right), float(layout.bottom)) / visible_size
+		else:
+			visible_size = Vector2(float(browser.innerWidth), float(browser.innerHeight))
 		_reduce_system_motion = bool(browser.finbalaReduceMotion)
 	var previous_frame := safe_frame
 	var previous_mobile := mobile_ui
 	var previous_portrait := portrait_ui
 	var previous_scale := _pixel_scale
-	var safe_size := size * (Vector2.ONE - 2.0 * margins.clamp(Vector2.ZERO, Vector2(0.4, 0.4)))
+	var safe_start := size * inset_start.clamp(Vector2.ZERO, Vector2(0.4, 0.4))
+	var safe_end := size * (Vector2.ONE - inset_end.clamp(Vector2.ZERO, Vector2(0.4, 0.4)))
+	var safe_size := safe_end - safe_start
 	var factor := minf(safe_size.x / FRAME.size.x, safe_size.y / FRAME.size.y)
 	screen_content.scale = Vector2.ONE * factor
-	screen_content.position = (size - FRAME.size * factor) * 0.5
+	screen_content.position = safe_start + (safe_size - FRAME.size * factor) * 0.5
 	screen_frame = Rect2(-screen_content.position / factor, size / factor)
-	safe_frame = Rect2((FRAME.size - safe_size / factor) * 0.5, safe_size / factor)
-	var visible_size := Vector2(get_window().size)
-	if browser:
-		visible_size = Vector2(float(browser.innerWidth), float(browser.innerHeight))
-	_pixel_scale = maxf(0.06, minf(visible_size.x / screen_frame.size.x, visible_size.y / screen_frame.size.y))
-	mobile_ui = (visible_size.x <= 960 or visible_size.y <= 560) and visible_size.x >= 240 and visible_size.y >= 240
+	safe_frame = Rect2((safe_start - screen_content.position) / factor, safe_size / factor)
+	_pixel_scale = maxf(0.06, visible_size.x / screen_frame.size.x)
+	mobile_ui = visible_size.x <= 960 or visible_size.y <= 560
 	portrait_ui = mobile_ui and visible_size.x < visible_size.y
-	hud.position = (FRAME.size - safe_size / factor) * 0.5
-	hud.size = safe_size / factor
+	hud.position = safe_frame.position
+	hud.size = safe_frame.size
 	if is_instance_valid(stage):
 		if stage.has_method("set_portrait"):
 			stage.set_portrait(portrait_ui)
-		stage.fit_screen(screen_frame, FRAME.size.y)
+		stage.fit_screen(screen_frame, FRAME.size.y, get_window().size, mobile_ui)
 	if is_instance_valid(screen_shield):
 		screen_shield.position = screen_frame.position
 		screen_shield.size = screen_frame.size
@@ -517,7 +522,7 @@ func make_stage(room_id: String) -> void:
 		body.move_child(stage, -1)
 	else:
 		ui.place(body, stage, screen_frame)
-	stage.fit_screen(screen_frame, FRAME.size.y)
+	stage.fit_screen(screen_frame, FRAME.size.y, get_window().size, mobile_ui)
 
 
 func make_tie_button() -> void:

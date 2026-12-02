@@ -19,20 +19,34 @@ const GOLD := Color("#9a600b")
 const LILAC := Color("#566d87")
 const PINK := Color("#9e3b48")
 
-var font: SystemFont
-var bold: SystemFont
+var font: Font
+var bold: Font
 var motion := true
 
 
 func _init() -> void:
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
-	font.font_weight = 500
-	font.fallbacks = [SYMBOLS]
-	bold = SystemFont.new()
-	bold.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
-	bold.font_weight = 800
-	bold.fallbacks = [SYMBOLS]
+	if OS.has_feature("web"):
+		var scalable := ThemeDB.get_default_theme().default_font.duplicate() as FontFile
+		var symbols := SYMBOLS.duplicate() as FontFile
+		scalable.multichannel_signed_distance_field = true
+		symbols.multichannel_signed_distance_field = true
+		scalable.fallbacks = [symbols]
+		font = scalable
+		var heavy := FontVariation.new()
+		heavy.base_font = scalable
+		heavy.variation_embolden = 0.55
+		bold = heavy
+		return
+	font = _system_font(500)
+	bold = _system_font(800)
+
+
+func _system_font(weight: int) -> SystemFont:
+	var system_font := SystemFont.new()
+	system_font.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
+	system_font.font_weight = weight
+	system_font.fallbacks = [SYMBOLS]
+	return system_font
 
 
 func place(parent: Node, node: Control, box: Rect2) -> void:
