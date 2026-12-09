@@ -1,16 +1,27 @@
 extends Node
+## Модуль: Управление взглядом персонажа на камеры и объекты сцены.
 
+## Состояние `cursor_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var cursor_enabled := false
+## Состояние `camera_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var camera_enabled := false
+## Состояние `world_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var world_enabled := false
+## Состояние `world_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var world_target := Vector3.ZERO
+## Состояние `target_node`: часть поведения модуля; подробнее см. реализацию ниже.
 var target_node: Node3D
+## Состояние `manual`: часть поведения модуля; подробнее см. реализацию ниже.
 var manual := Vector2.ZERO
+## Состояние `gaze`: часть поведения модуля; подробнее см. реализацию ниже.
 var gaze := Vector2.ZERO
+## Состояние `left`: часть поведения модуля; подробнее см. реализацию ниже.
 var left := Vector2.ZERO
+## Состояние `right`: часть поведения модуля; подробнее см. реализацию ниже.
 var right := Vector2.ZERO
 
 
+## Функция `update_look`: часть поведения модуля; подробнее см. реализацию ниже.
 func update_look(delta: float, actor: Node3D, mood: Vector2, micro: Vector2) -> void:
 	var target := mood + manual + micro
 	var camera := actor.get_viewport().get_camera_3d()
@@ -36,6 +47,7 @@ func update_look(delta: float, actor: Node3D, mood: Vector2, micro: Vector2) -> 
 	gaze = gaze.lerp(target, 1.0 - exp(-delta * 10.0))
 
 
+## Функция `reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset() -> void:
 	cursor_enabled = false
 	camera_enabled = false
@@ -45,4 +57,3 @@ func reset() -> void:
 	gaze = Vector2.ZERO
 	left = Vector2.ZERO
 	right = Vector2.ZERO
-

@@ -1,13 +1,22 @@
 extends TextureRect
+## Модуль: Сцена с персонажем: 3D-модель, ракурсы камеры и анимационные состояния.
 
+## Сигнал `pet_moved`: часть поведения модуля; подробнее см. реализацию ниже.
 signal pet_moved(bounds: Rect2)
+## Сигнал `bed_settled`: часть поведения модуля; подробнее см. реализацию ниже.
 signal bed_settled
+## Сигнал `projection_changed`: часть поведения модуля; подробнее см. реализацию ниже.
 signal projection_changed
 
+## Константа `MODEL`: часть поведения модуля; подробнее см. реализацию ниже.
 const MODEL = preload("res://assets/character/tsunoda.glb")
+## Константа `POSE_SHADER`: часть поведения модуля; подробнее см. реализацию ниже.
 const POSE_SHADER = preload("res://assets/character/tsunoda_pose.gdshader")
+## Константа `PLATFORM_SHADER`: часть поведения модуля; подробнее см. реализацию ниже.
 const PLATFORM_SHADER = preload("res://assets/character/tsunoda_platform.gdshader")
+## Константа `RoomSet`: часть поведения модуля; подробнее см. реализацию ниже.
 const RoomSet = preload("res://scripts/room_set.gd")
+## Константа `ROOM_SHOTS`: часть поведения модуля; подробнее см. реализацию ниже.
 const ROOM_SHOTS := {
 	"bedroom": [Vector3(0.65, 6.10, 16.90), Vector3(-0.07, 2.52, -0.74), 33.0],
 	"wardrobe": [Vector3(6.70, 5.45, 16.15), Vector3(0.70, 2.49, -0.55), 32.0],
@@ -15,26 +24,38 @@ const ROOM_SHOTS := {
 	"care": [Vector3(5.50, 6.32, 15.98), Vector3(0.85, 2.43, -0.67), 34.0],
 	"study": [Vector3(1.85, 5.04, 16.45), Vector3(0.15, 2.52, -0.78), 33.2],
 }
+## Константа `BED_SHOT`: часть поведения модуля; подробнее см. реализацию ниже.
 const BED_SHOT := [Vector3(-1.84, 4.69, 12.57), Vector3(-3.41, 1.91, -1.24), 30.0]
+## Константа `DETAIL_SHOTS`: часть поведения модуля; подробнее см. реализацию ниже.
 const DETAIL_SHOTS := {
 	"wardrobe": [Vector3(6.85, 5.09, 14.97), Vector3(0.99, 2.49, -0.47), 32.0],
 	"kitchen": [Vector3(-0.79, 4.22, 14.90), Vector3(0.96, 2.34, -0.45), 32.5],
 	"care": [Vector3(6.25, 5.57, 14.82), Vector3(1.34, 2.40, -0.67), 32.8],
 	"study": [Vector3(2.68, 4.85, 15.78), Vector3(0.47, 2.54, -0.36), 32.6],
 }
+## Константа `BED_EDGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BED_EDGE := Vector3(-4.61, 0, 0.46)
+## Константа `BED_SPOT`: часть поведения модуля; подробнее см. реализацию ниже.
 const BED_SPOT := Vector3(-4.61, 1.07, -0.73)
+## Константа `BED_TILT`: часть поведения модуля; подробнее см. реализацию ниже.
 const BED_TILT := Vector3(-1.38, 0.0, 0.0)
+## Константа `BED_SCALE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BED_SCALE := Vector3.ONE * 0.76
+## Константа `TIE_KNOT`: часть поведения модуля; подробнее см. реализацию ниже.
 const TIE_KNOT := Vector3(0.045, 1.89, 0.83)
+## Константа `TIE_TIP`: часть поведения модуля; подробнее см. реализацию ниже.
 const TIE_TIP := Vector3(0.045, 1.24, 0.86)
+## Константа `TIE_TIP_AT_DESK`: часть поведения модуля; подробнее см. реализацию ниже.
 const TIE_TIP_AT_DESK := Vector3(0.045, 1.45, 0.86)
+## Константа `STUDY_GESTURES`: часть поведения модуля; подробнее см. реализацию ниже.
 const STUDY_GESTURES := ["ears", "look_around", "curiosity", "little_wave", "wink"]
+## Константа `GESTURES`: часть поведения модуля; подробнее см. реализацию ниже.
 const GESTURES := {
 	"ears": 1.05, "look_around": 2.62, "stretch": 2.26, "sway": 2.8,
 	"curiosity": 2.05, "little_wave": 1.9, "drowsy": 2.5, "wink": 1.28,
 	"toe_bounce": 1.67, "small_bow": 2.05,
 }
+## Константа `REACTIONS`: часть поведения модуля; подробнее см. реализацию ниже.
 const REACTIONS := {
 	"correct": 1.25, "wrong": 1.65, "reward": 1.62, "hello": 1.8,
 	"start": 1.15, "think": 2.75, "reassure": 2.05, "tired": 2.64,
@@ -44,6 +65,7 @@ const REACTIONS := {
 	"wake": 1.86, "dress": 1.75, "recover": 1.78, "spin": 1.72, "flip": 1.84,
 }
 
+## Вложенный тип `Pose`: часть поведения модуля; подробнее см. реализацию ниже.
 class Pose:
 	var offset := Vector3.ZERO
 	var lean := Vector3.ZERO
@@ -63,6 +85,7 @@ class Pose:
 	var ripple := 0.0
 	var turn := Vector3.ZERO
 
+	## Функция `reset`: обработка отдельного шага логики модуля.
 	func reset() -> void:
 		offset = Vector3.ZERO
 		lean = Vector3.ZERO
@@ -82,54 +105,101 @@ class Pose:
 		ripple = 0.0
 		turn = Vector3.ZERO
 
+## Состояние `outline_tint`: часть поведения модуля; подробнее см. реализацию ниже.
 var outline_tint := Color("#392b39")
+## Состояние `platform_tint`: часть поведения модуля; подробнее см. реализацию ниже.
 var platform_tint := Color("#64b29c")
+## Состояние `_reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var _reduced_motion := false
+## Состояние `_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 var _outfit := ""
+## Состояние `_resting_mood`: часть поведения модуля; подробнее см. реализацию ниже.
 var _resting_mood := "calm"
+## Состояние `_pending_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pending_outfit := ""
+## Состояние `_changing_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 var _changing_outfit := false
+## Состояние `_world`: часть поведения модуля; подробнее см. реализацию ниже.
 var _world: SubViewport
+## Состояние `_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 var _camera: Camera3D
+## Состояние `_reference_height`: часть поведения модуля; подробнее см. реализацию ниже.
 var _reference_height := 900.0
+## Состояние `_portrait`: часть поведения модуля; подробнее см. реализацию ниже.
 var _portrait := false
+## Состояние `_shot_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _shot_tween: Tween
+## Состояние `_camera_center`: часть поведения модуля; подробнее см. реализацию ниже.
 var _camera_center := Vector3.ZERO
+## Состояние `_camera_fov`: часть поведения модуля; подробнее см. реализацию ниже.
 var _camera_fov := 33.0
+## Состояние `_light_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _light_tween: Tween
+## Состояние `_room_light`: часть поведения модуля; подробнее см. реализацию ниже.
 var _room_light := 0.0
+## Состояние `_room`: часть поведения модуля; подробнее см. реализацию ниже.
 var _room: Node3D
+## Состояние `_room_id`: часть поведения модуля; подробнее см. реализацию ниже.
 var _room_id := "bedroom"
+## Состояние `_asleep`: часть поведения модуля; подробнее см. реализацию ниже.
 var _asleep := false
+## Состояние `_actor`: часть поведения модуля; подробнее см. реализацию ниже.
 var _actor: Node3D
+## Состояние `_move_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _move_tween: Tween
+## Состояние `_shadow`: часть поведения модуля; подробнее см. реализацию ниже.
 var _shadow: MeshInstance3D
+## Состояние `_turn`: часть поведения модуля; подробнее см. реализацию ниже.
 var _turn := 0.0
+## Состояние `_stride_phase`: часть поведения модуля; подробнее см. реализацию ниже.
 var _stride_phase := 0.0
+## Состояние `_stride_strength`: часть поведения модуля; подробнее см. реализацию ниже.
 var _stride_strength := 0.0
+## Состояние `_bed_transition`: часть поведения модуля; подробнее см. реализацию ниже.
 var _bed_transition := false
+## Состояние `_return_spot`: часть поведения модуля; подробнее см. реализацию ниже.
 var _return_spot := Vector3(0.10, 0.052, 0.86)
+## Состояние `_puppet`: часть поведения модуля; подробнее см. реализацию ниже.
 var _puppet: Node3D
+## Состояние `_platform_material`: часть поведения модуля; подробнее см. реализацию ниже.
 var _platform_material: ShaderMaterial
+## Состояние `_pose_materials`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pose_materials: Array[ShaderMaterial] = []
+## Состояние `_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var _target := Pose.new()
+## Состояние `_displayed`: часть поведения модуля; подробнее см. реализацию ниже.
 var _displayed := Pose.new()
+## Состояние `_time`: часть поведения модуля; подробнее см. реализацию ниже.
 var _time := 0.0
+## Состояние `_action`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action := ""
+## Состояние `_action_started`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action_started := 0.0
+## Состояние `_action_duration`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action_duration := 0.0
+## Состояние `_action_side`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action_side := 1.0
+## Состояние `_action_is_reaction`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action_is_reaction := false
+## Состояние `_gesture_bag`: часть поведения модуля; подробнее см. реализацию ниже.
 var _gesture_bag: Array = []
+## Состояние `_last_gesture`: часть поведения модуля; подробнее см. реализацию ниже.
 var _last_gesture := ""
+## Состояние `_next_gesture`: часть поведения модуля; подробнее см. реализацию ниже.
 var _next_gesture := 1.9
+## Состояние `_look`: часть поведения модуля; подробнее см. реализацию ниже.
 var _look := Vector2.ZERO
+## Состояние `_next_blink`: часть поведения модуля; подробнее см. реализацию ниже.
 var _next_blink := 1.05
+## Состояние `_blink_time`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blink_time := -1.0
+## Состояние `_speech_started`: часть поведения модуля; подробнее см. реализацию ниже.
 var _speech_started := 0.0
+## Состояние `_speech_duration`: часть поведения модуля; подробнее см. реализацию ниже.
 var _speech_duration := 0.0
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -169,6 +239,7 @@ func _ready() -> void:
 	_next_blink = randf_range(0.8, 2.0)
 
 
+## Функция `set_room`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_room(id: String, asleep: bool) -> void:
 	var room_changed := _room_id != id
 	var sleep_changed := _asleep != asleep
@@ -188,14 +259,17 @@ func set_room(id: String, asleep: bool) -> void:
 		_place_actor(not room_changed and not _reduced_motion)
 
 
+## Функция `turn`: часть поведения модуля; подробнее см. реализацию ниже.
 func turn(radians: float) -> void:
 	_turn = wrapf(_turn + radians, -PI, PI)
 
 
+## Функция `is_approaching_bed`: часть поведения модуля; подробнее см. реализацию ниже.
 func is_approaching_bed() -> bool:
 	return _asleep and _bed_transition
 
 
+## Функция `fit_screen`: часть поведения модуля; подробнее см. реализацию ниже.
 func fit_screen(bounds: Rect2, reference_height: float, raster_size: Vector2i, mobile: bool) -> void:
 	position = bounds.position
 	size = bounds.size
@@ -211,6 +285,7 @@ func fit_screen(bounds: Rect2, reference_height: float, raster_size: Vector2i, m
 	_update_camera_projection()
 
 
+## Функция `set_portrait`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_portrait(enabled: bool) -> void:
 	if _portrait == enabled:
 		return
@@ -219,6 +294,7 @@ func set_portrait(enabled: bool) -> void:
 		_move_camera(_room_shot(), 0.42)
 
 
+## Функция `_room_shot`: часть поведения модуля; подробнее см. реализацию ниже.
 func _room_shot(detail := false) -> Array:
 	var shot: Array = BED_SHOT if _asleep and _room_id == "bedroom" else ROOM_SHOTS[_room_id]
 	if detail and DETAIL_SHOTS.has(_room_id):
@@ -241,6 +317,7 @@ func _room_shot(detail := false) -> Array:
 	return shot
 
 
+## Функция `_enter_room`: часть поведения модуля; подробнее см. реализацию ниже.
 func _enter_room() -> void:
 	var shot := _room_shot()
 	if _reduced_motion:
@@ -251,6 +328,7 @@ func _enter_room() -> void:
 	_move_camera(shot, 0.72)
 
 
+## Функция `_move_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func _move_camera(shot: Array, duration: float, return_after := -1.0) -> void:
 	if _shot_tween and _shot_tween.is_running():
 		_shot_tween.kill()
@@ -265,11 +343,13 @@ func _move_camera(shot: Array, duration: float, return_after := -1.0) -> void:
 		_shot_tween.tween_callback(_return_camera)
 
 
+## Функция `_return_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func _return_camera() -> void:
 	_shot_tween = null
 	_move_camera(_room_shot(), 0.75)
 
 
+## Функция `_between_shots`: часть поведения модуля; подробнее см. реализацию ниже.
 func _between_shots(weight: float, start: Array, finish: Array) -> void:
 	var origin: Vector3 = start[0]
 	var center: Vector3 = start[1]
@@ -277,6 +357,7 @@ func _between_shots(weight: float, start: Array, finish: Array) -> void:
 		lerpf(start[2], finish[2], weight)])
 
 
+## Функция `_set_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_camera(shot: Array) -> void:
 	_camera.position = shot[0]
 	_camera_center = shot[1]
@@ -285,6 +366,7 @@ func _set_camera(shot: Array) -> void:
 	_update_camera_projection()
 
 
+## Функция `_update_camera_projection`: часть поведения модуля; подробнее см. реализацию ниже.
 func _update_camera_projection() -> void:
 	if not is_instance_valid(_camera) or size.y < 2.0:
 		return
@@ -297,6 +379,7 @@ func _update_camera_projection() -> void:
 	projection_changed.emit()
 
 
+## Функция `prop_bounds`: часть поведения модуля; подробнее см. реализацию ниже.
 func prop_bounds(id: String) -> Rect2:
 	if not is_instance_valid(_room):
 		return Rect2()
@@ -310,6 +393,7 @@ func prop_bounds(id: String) -> Rect2:
 	return projected
 
 
+## Функция `show_prop`: часть поведения модуля; подробнее см. реализацию ниже.
 func show_prop() -> void:
 	var kind: String = {"wardrobe": "dress", "kitchen": "prepare", "care": "inspect", "study": "study"}.get(_room_id, "")
 	if kind.is_empty() or not is_instance_valid(_room):
@@ -318,6 +402,7 @@ func show_prop() -> void:
 	_move_camera(_room_shot(true), 0.56, 0.95)
 
 
+## Функция `pet_bounds`: часть поведения модуля; подробнее см. реализацию ниже.
 func pet_bounds() -> Rect2:
 	var viewport_scale := _viewport_scale()
 	var feet := _camera.unproject_position(_actor.position) * viewport_scale
@@ -327,6 +412,7 @@ func pet_bounds() -> Rect2:
 	return Rect2(position + Vector2(head.x - width * 0.5, head.y - 8), Vector2(width, height + 19))
 
 
+## Функция `tie_bounds`: часть поведения модуля; подробнее см. реализацию ниже.
 func tie_bounds() -> Rect2:
 	if not is_instance_valid(_puppet) or _asleep or _bed_transition:
 		return Rect2()
@@ -343,6 +429,7 @@ func tie_bounds() -> Rect2:
 	return Rect2(Vector2(top.x - width * 0.5, top.y), Vector2(width, height))
 
 
+## Функция `walk_to_floor`: часть поведения модуля; подробнее см. реализацию ниже.
 func walk_to_floor(point: Vector2) -> void:
 	if _room_id != "bedroom" or _asleep or _bed_transition:
 		return
@@ -354,6 +441,7 @@ func walk_to_floor(point: Vector2) -> void:
 		_walk_to(goal, _face_front)
 
 
+## Функция `_viewport_scale`: часть поведения модуля; подробнее см. реализацию ниже.
 func _viewport_scale() -> Vector2:
 	return Vector2(
 		maxf(1.0, size.x) / maxi(1, _world.size.x),
@@ -361,6 +449,7 @@ func _viewport_scale() -> Vector2:
 	)
 
 
+## Функция `_build_room`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_room() -> void:
 	if is_instance_valid(_room):
 		_world.remove_child(_room)
@@ -371,6 +460,7 @@ func _build_room() -> void:
 	_world.add_child(_room)
 
 
+## Функция `_place_actor`: часть поведения модуля; подробнее см. реализацию ниже.
 func _place_actor(animate: bool) -> void:
 	var stand: Vector3 = _room.pet_stand()
 	if animate and _room_id == "bedroom":
@@ -392,6 +482,7 @@ func _place_actor(animate: bool) -> void:
 	_update_pet_position()
 
 
+## Функция `_lighting`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lighting(animate: bool) -> void:
 	_room.set_night(_asleep, animate and not _reduced_motion)
 	if _light_tween and _light_tween.is_running():
@@ -404,6 +495,7 @@ func _lighting(animate: bool) -> void:
 		_shade_character(target)
 
 
+## Функция `_shade_character`: часть поведения модуля; подробнее см. реализацию ниже.
 func _shade_character(value: float) -> void:
 	_room_light = value
 	var tint := Color("#fffaf3").lerp(Color("#c8cef0"), value)
@@ -412,12 +504,14 @@ func _shade_character(value: float) -> void:
 		material.set_shader_parameter("bedtime", value)
 
 
+## Функция `_cancel_move`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cancel_move() -> void:
 	if _move_tween and _move_tween.is_running():
 		_move_tween.kill()
 	_stride_strength = 0.0
 
 
+## Функция `_walk_to`: часть поведения модуля; подробнее см. реализацию ниже.
 func _walk_to(goal: Vector3, finish: Callable) -> void:
 	_cancel_move()
 	if not _action_is_reaction:
@@ -438,6 +532,7 @@ func _walk_to(goal: Vector3, finish: Callable) -> void:
 	_move_tween.tween_callback(_arrive.bind(finish))
 
 
+## Функция `_walk_step`: часть поведения модуля; подробнее см. реализацию ниже.
 func _walk_step(progress: float, origin: Vector3, goal: Vector3, distance: float, yaw: float, facing: float) -> void:
 	var travel := lerpf(progress, smoothstep(0.0, 1.0, progress), 0.40)
 	_stride_phase = travel * distance * TAU / 1.25
@@ -446,6 +541,7 @@ func _walk_step(progress: float, origin: Vector3, goal: Vector3, distance: float
 	_place_on_floor(origin.lerp(goal, travel))
 
 
+## Функция `_place_on_floor`: часть поведения модуля; подробнее см. реализацию ниже.
 func _place_on_floor(goal: Vector3) -> void:
 	var rug := Vector2((goal.x - 0.10) / 3.275, (goal.z - 0.86) / 2.30).length()
 	goal.y = 0.052 * (1.0 - smoothstep(0.95, 1.05, rug))
@@ -453,11 +549,13 @@ func _place_on_floor(goal: Vector3) -> void:
 	_update_pet_position()
 
 
+## Функция `_arrive`: часть поведения модуля; подробнее см. реализацию ниже.
 func _arrive(finish: Callable) -> void:
 	_stride_strength = 0.0
 	finish.call()
 
 
+## Функция `_face_front`: часть поведения модуля; подробнее см. реализацию ниже.
 func _face_front() -> void:
 	if _reduced_motion:
 		_actor.rotation.y = 0.0
@@ -467,11 +565,13 @@ func _face_front() -> void:
 	_move_tween.tween_property(_actor, "rotation:y", yaw + angle_difference(yaw, 0.0), 0.25).set_trans(Tween.TRANS_SINE)
 
 
+## Функция `_climb_into_bed`: часть поведения модуля; подробнее см. реализацию ниже.
 func _climb_into_bed() -> void:
 	_lighting(true)
 	_move_bed_pose(BED_SPOT, BED_TILT, BED_SCALE, _settled_in_bed)
 
 
+## Функция `_move_bed_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func _move_bed_pose(destination: Vector3, tilt: Vector3, scale_value: Vector3, finish: Callable) -> void:
 	_shadow.visible = false
 	var origin := _actor.position
@@ -484,27 +584,32 @@ func _move_bed_pose(destination: Vector3, tilt: Vector3, scale_value: Vector3, f
 	_move_tween.chain().tween_callback(finish)
 
 
+## Функция `_lift_between`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lift_between(progress: float, origin: Vector3, destination: Vector3) -> void:
 	_actor.position = origin.lerp(destination, progress) + Vector3.UP * (0.22 * sin(progress * PI))
 	_update_pet_position()
 
 
+## Функция `_settled_in_bed`: часть поведения модуля; подробнее см. реализацию ниже.
 func _settled_in_bed() -> void:
 	_bed_transition = false
 	bed_settled.emit()
 
 
+## Функция `_walk_back_from_bed`: часть поведения модуля; подробнее см. реализацию ниже.
 func _walk_back_from_bed() -> void:
 	_bed_transition = false
 	_shadow.visible = true
 	_walk_to(_return_spot, _face_front)
 
 
+## Функция `_update_pet_position`: часть поведения модуля; подробнее см. реализацию ниже.
 func _update_pet_position() -> void:
 	_shadow.position = _actor.position + Vector3(0.08, 0.009, 0.11)
 	pet_moved.emit(pet_bounds())
 
 
+## Функция `set_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_outfit(id: String) -> void:
 	_outfit = id
 	var style := 0
@@ -521,6 +626,7 @@ func set_outfit(id: String) -> void:
 		material.set_shader_parameter("wardrobe_color", color)
 
 
+## Функция `set_reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_reduced_motion(enabled: bool) -> void:
 	if _reduced_motion == enabled:
 		return
@@ -536,21 +642,25 @@ func set_reduced_motion(enabled: bool) -> void:
 		_next_gesture = _time + randf_range(1.8, 3.8)
 
 
+## Функция `set_resting_mood`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_resting_mood(kind: String) -> void:
 	_resting_mood = kind if kind in ["tired", "sleeping"] else "calm"
 
 
+## Функция `dress_to`: часть поведения модуля; подробнее см. реализацию ниже.
 func dress_to(id: String) -> void:
 	react("dress")
 	_pending_outfit = id
 	_changing_outfit = true
 
 
+## Функция `speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func speak(duration: float) -> void:
 	_speech_started = _time
 	_speech_duration = maxf(0.0, duration)
 
 
+## Функция `react`: часть поведения модуля; подробнее см. реализацию ниже.
 func react(kind: String) -> void:
 	match kind:
 		"happy", "success", "win":
@@ -587,6 +697,7 @@ func react(kind: String) -> void:
 			_move_camera(_room_shot(true), 0.55, 1.00)
 
 
+## Функция `_install_pose_materials`: часть поведения модуля; подробнее см. реализацию ниже.
 func _install_pose_materials() -> void:
 	for node in _puppet.find_children("*", "MeshInstance3D", true, false):
 		var model_part := node as MeshInstance3D
@@ -609,6 +720,7 @@ func _install_pose_materials() -> void:
 		_pose_materials.append(material)
 
 
+## Функция `_build_platform`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_platform() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(4.62, 3.72)
@@ -623,6 +735,7 @@ func _build_platform() -> void:
 	_world.add_child(_shadow)
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -649,6 +762,7 @@ func _process(delta: float) -> void:
 	_render_pose(step, intensity, motion)
 
 
+## Функция `_start_action`: часть поведения модуля; подробнее см. реализацию ниже.
 func _start_action(kind: String, duration: float, is_reaction: bool) -> void:
 	_action = kind
 	_action_started = _time
@@ -657,6 +771,7 @@ func _start_action(kind: String, duration: float, is_reaction: bool) -> void:
 	_action_is_reaction = is_reaction
 
 
+## Функция `_schedule_actions`: часть поведения модуля; подробнее см. реализацию ниже.
 func _schedule_actions() -> void:
 	if not _action.is_empty():
 		if _time - _action_started < _action_duration:
@@ -677,6 +792,7 @@ func _schedule_actions() -> void:
 	_start_action(next, GESTURES[next], false)
 
 
+## Функция `_apply_rest`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_rest() -> void:
 	var breath := sin(_time * 1.93) * 0.65 + sin(_time * 0.68) * 0.35
 	_target.offset.y = breath * 0.019
@@ -700,6 +816,7 @@ func _apply_rest() -> void:
 		_target.offset.y += absf(cos(_stride_phase)) * 0.057 * _stride_strength
 
 
+## Функция `_apply_gesture`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_gesture(progress: float, amount: float) -> void:
 	var side := _action_side
 	match _action:
@@ -761,6 +878,7 @@ func _apply_gesture(progress: float, amount: float) -> void:
 			_target.blush = amount * 0.49
 
 
+## Функция `_apply_reaction`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_reaction(elapsed: float, progress: float, amount: float) -> void:
 	var side := _action_side
 	match _action:
@@ -950,6 +1068,7 @@ func _apply_reaction(elapsed: float, progress: float, amount: float) -> void:
 			_target.mouth_open = amount * 0.56
 
 
+## Функция `_apply_celebration`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_celebration(elapsed: float, progress: float, amount: float) -> void:
 	var crouch := _hop(elapsed, 0.03, 0.25)
 	var main_jump := _hop(elapsed, 0.26, 0.73)
@@ -978,6 +1097,7 @@ func _apply_celebration(elapsed: float, progress: float, amount: float) -> void:
 	_target.ripple = maxf(_hop(elapsed, 0.81, 0.94) * 0.89, tail_jump)
 
 
+## Функция `_sleep_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func _sleep_pose(amount: float) -> void:
 	var level := clampf(amount, 0.0, 1.0)
 	_target.offset.y = minf(_target.offset.y, -level * 0.26)
@@ -991,12 +1111,14 @@ func _sleep_pose(amount: float) -> void:
 	_target.mouth_shape = level * 0.45
 
 
+## Функция `_finish_dress`: часть поведения модуля; подробнее см. реализацию ниже.
 func _finish_dress() -> void:
 	set_outfit(_pending_outfit)
 	_pending_outfit = ""
 	_changing_outfit = false
 
 
+## Функция `_apply_speech`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_speech() -> void:
 	var elapsed := _time - _speech_started
 	if elapsed >= _speech_duration:
@@ -1007,6 +1129,7 @@ func _apply_speech() -> void:
 	_target.mouth_shape = lerpf(_target.mouth_shape, 0.34, envelope * 0.55)
 
 
+## Функция `_render_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func _render_pose(delta: float, intensity: float, motion: float) -> void:
 	var goal_bounce := _target.bounce * 0.26 if _room_id == "study" else _target.bounce
 	if _bed_transition:
@@ -1057,19 +1180,23 @@ func _render_pose(delta: float, intensity: float, motion: float) -> void:
 		_platform_material.set_shader_parameter("shadow_amount", 1.0 - _displayed.bounce * motion * 1.1)
 
 
+## Функция `_sided`: часть поведения модуля; подробнее см. реализацию ниже.
 func _sided(lead: float, follow: float = 0.0) -> Vector2:
 	return Vector2(lead, follow) if _action_side < 0.0 else Vector2(follow, lead)
 
 
+## Функция `_hop`: часть поведения модуля; подробнее см. реализацию ниже.
 func _hop(elapsed: float, start: float, duration: float) -> float:
 	var phase := clampf((elapsed - start) / duration, 0.0, 1.0)
 	return sin(phase * PI)
 
 
+## Функция `_held`: часть поведения модуля; подробнее см. реализацию ниже.
 func _held(elapsed: float, start: float, full: float, release: float, finish: float) -> float:
 	return smoothstep(start, full, elapsed) * (1.0 - smoothstep(release, finish, elapsed))
 
 
+## Функция `_update_look`: часть поведения модуля; подробнее см. реализацию ниже.
 func _update_look(intensity: float, motion: float) -> void:
 	var cursor := get_local_mouse_position()
 	var target := Vector2.ZERO
@@ -1078,6 +1205,7 @@ func _update_look(intensity: float, motion: float) -> void:
 	_look = _look.lerp(target * motion, intensity * 0.46)
 
 
+## Функция `_update_blink`: часть поведения модуля; подробнее см. реализацию ниже.
 func _update_blink(delta: float) -> float:
 	if _blink_time < 0.0 and _time >= _next_blink:
 		_blink_time = 0.0

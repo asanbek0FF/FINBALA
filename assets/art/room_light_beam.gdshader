@@ -1,3 +1,4 @@
+## Шейдер: Шейдер светового луча для объемного освещения комнаты.
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 

@@ -1,37 +1,60 @@
 extends Node
+## Модуль: Губная синхронизация: сопоставляет аудио/текст и воспроизводит viseme-фигуры.
 
+## Сигнал `speech_started`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_started(text: String)
+## Сигнал `speech_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_finished
 
+## Константа `ALPHABET`: часть поведения модуля; подробнее см. реализацию ниже.
 const ALPHABET := {
 	&"viseme_A": "ааяa", &"viseme_E": "эеёe", &"viseme_I": "иыйi",
 	&"viseme_O": "оo", &"viseme_U": "уюuw", &"viseme_MBP": "мбпmbp",
 	&"viseme_FV": "фвfv", &"viseme_L": "лльl",
 }
 
+## Состояние `audio`: часть поведения модуля; подробнее см. реализацию ниже.
 var audio: AudioStreamPlayer3D
+## Состояние `active`: часть поведения модуля; подробнее см. реализацию ниже.
 var active := false
+## Состояние `weights`: часть поведения модуля; подробнее см. реализацию ниже.
 var weights: Dictionary = {}
+## Состояние `uses_system_voice`: часть поведения модуля; подробнее см. реализацию ниже.
 var uses_system_voice := false
+## Состояние `_elapsed`: часть поведения модуля; подробнее см. реализацию ниже.
 var _elapsed := 0.0
+## Состояние `_duration`: часть поведения модуля; подробнее см. реализацию ниже.
 var _duration := 0.0
+## Состояние `_segments`: часть поведения модуля; подробнее см. реализацию ниже.
 var _segments: Array[Dictionary] = []
+## Состояние `_segment`: часть поведения модуля; подробнее см. реализацию ниже.
 var _segment := 0
+## Состояние `_tts_id`: часть поведения модуля; подробнее см. реализацию ниже.
 var _tts_id := 0
+## Состояние `_transcript`: часть поведения модуля; подробнее см. реализацию ниже.
 var _transcript := ""
+## Состояние `_timed_cues`: часть поведения модуля; подробнее см. реализацию ниже.
 var _timed_cues := false
+## Состояние `_pcm`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pcm := PackedByteArray()
+## Состояние `_pcm_channels`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pcm_channels := 1
+## Состояние `_pcm_rate`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pcm_rate := 0
+## Состояние `_pcm_format`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pcm_format := AudioStreamWAV.FORMAT_16_BITS
+## Состояние `_energy`: часть поведения модуля; подробнее см. реализацию ниже.
 var _energy := 0.0
+## Состояние `_has_stream`: часть поведения модуля; подробнее см. реализацию ниже.
 var _has_stream := false
 
 
+## Функция `configure`: часть поведения модуля; подробнее см. реализацию ниже.
 func configure(player: AudioStreamPlayer3D) -> void:
 	audio = player
 
 
+## Функция `speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func speak(message: String, recording: AudioStream = null, cues: Array[Dictionary] = []) -> bool:
 	if message.strip_edges().is_empty() and recording == null:
 		return false
@@ -101,6 +124,7 @@ func speak(message: String, recording: AudioStream = null, cues: Array[Dictionar
 	return true
 
 
+## Функция `_viseme`: часть поведения модуля; подробнее см. реализацию ниже.
 func _viseme(letter: String) -> StringName:
 	for name in ALPHABET:
 		if String(ALPHABET[name]).contains(letter):
@@ -110,6 +134,7 @@ func _viseme(letter: String) -> StringName:
 	return &"viseme_E"
 
 
+## Функция `_rms`: часть поведения модуля; подробнее см. реализацию ниже.
 func _rms(at: float) -> float:
 	var frame := int(at * _pcm_rate)
 	var width := 2 if _pcm_format == AudioStreamWAV.FORMAT_16_BITS else 1
@@ -125,6 +150,7 @@ func _rms(at: float) -> float:
 	return sqrt(sum / float(maxi(1, count)))
 
 
+## Функция `advance`: часть поведения модуля; подробнее см. реализацию ниже.
 func advance(delta: float) -> void:
 	if not active:
 		return
@@ -160,6 +186,7 @@ func advance(delta: float) -> void:
 		weights[&"viseme_REST"] = .22
 
 
+## Функция `_finish`: часть поведения модуля; подробнее см. реализацию ниже.
 func _finish() -> void:
 	active = false
 	uses_system_voice = false
@@ -167,6 +194,7 @@ func _finish() -> void:
 	speech_finished.emit()
 
 
+## Функция `stop`: часть поведения модуля; подробнее см. реализацию ниже.
 func stop() -> void:
 	if not active:
 		return
@@ -174,4 +202,3 @@ func stop() -> void:
 		audio.stop()
 	# DisplayServer TTS uses a process-wide queue. Do not cancel other actors.
 	_finish()
-

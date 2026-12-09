@@ -1,10 +1,14 @@
 @tool
+## Модуль: Инструмент импорта: назначает материалы мешам сцены Finni.
 extends EditorScenePostImport
 
+## Константа `PLUMAGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const PLUMAGE = preload("res://assets/finni/materials/finni_plumage.tres")
+## Константа `FACE`: часть поведения модуля; подробнее см. реализацию ниже.
 const FACE = preload("res://assets/finni/materials/finni_face.tres")
 
 
+## Функция `_post_import`: часть поведения модуля; подробнее см. реализацию ниже.
 func _post_import(scene: Node) -> Object:
 	for child in scene.find_children("*", "MeshInstance3D", true, false):
 		var instance := child as MeshInstance3D
@@ -29,4 +33,3 @@ func _post_import(scene: Node) -> Object:
 		mesh.surface_set_material(0, FACE if mesh.get_blend_shape_count() > 0 else PLUMAGE)
 		instance.mesh = mesh
 	return scene
-

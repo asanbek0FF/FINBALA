@@ -1,5 +1,7 @@
 extends Node3D
+## Модуль: Демонстрационная сцена возможностей персонажа Finni.
 
+## Константа `VOICE`: часть поведения модуля; подробнее см. реализацию ниже.
 const VOICE = preload("res://assets/finni/demo/finni_greeting.wav")
 
 @onready var finni: FinniCharacter = $Finni
@@ -7,15 +9,23 @@ const VOICE = preload("res://assets/finni/demo/finni_greeting.wav")
 @onready var controls: VBoxContainer = $Interface/Margin/Panel/Scroll/Controls
 @onready var status: Label = $Interface/Status
 
+## Состояние `yaw`: часть поведения модуля; подробнее см. реализацию ниже.
 var yaw := 0.01
+## Состояние `pitch`: часть поведения модуля; подробнее см. реализацию ниже.
 var pitch := 0.05
+## Состояние `distance`: часть поведения модуля; подробнее см. реализацию ниже.
 var distance := 7.6
+## Состояние `selected_emotion`: часть поведения модуля; подробнее см. реализацию ниже.
 var selected_emotion: StringName = &"neutral"
+## Состояние `intensity`: часть поведения модуля; подробнее см. реализацию ниже.
 var intensity := .8
+## Состояние `reset_widgets`: часть поведения модуля; подробнее см. реализацию ниже.
 var reset_widgets: Array[Callable] = []
+## Состояние `syncing`: часть поведения модуля; подробнее см. реализацию ниже.
 var syncing := false
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	get_viewport().physics_object_picking = true
 	var heading := Label.new()
@@ -69,6 +79,7 @@ func _ready() -> void:
 	_place_camera()
 
 
+## Функция `_options`: часть поведения модуля; подробнее см. реализацию ниже.
 func _options(title: String, items: PackedStringArray) -> OptionButton:
 	var caption := Label.new()
 	caption.text = title
@@ -81,6 +92,7 @@ func _options(title: String, items: PackedStringArray) -> OptionButton:
 	return option
 
 
+## Функция `_slider`: часть поведения модуля; подробнее см. реализацию ниже.
 func _slider(title: String, minimum: float, maximum: float, value: float, handler: Callable) -> HSlider:
 	var label := Label.new()
 	label.text = "%s   %.2f" % [title, value]
@@ -101,6 +113,7 @@ func _slider(title: String, minimum: float, maximum: float, value: float, handle
 	return slider
 
 
+## Функция `_toggle`: часть поведения модуля; подробнее см. реализацию ниже.
 func _toggle(title: String, value: bool, handler: Callable) -> void:
 	var toggle := CheckButton.new()
 	toggle.text = title
@@ -110,12 +123,14 @@ func _toggle(title: String, value: bool, handler: Callable) -> void:
 	reset_widgets.append(func() -> void: toggle.set_pressed_no_signal(value))
 
 
+## Функция `_row`: часть поведения модуля; подробнее см. реализацию ниже.
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	controls.add_child(row)
 	return row
 
 
+## Функция `_button`: часть поведения модуля; подробнее см. реализацию ниже.
 func _button(parent: Control, title: String, handler: Callable) -> void:
 	var button := Button.new()
 	button.text = title
@@ -124,6 +139,7 @@ func _button(parent: Control, title: String, handler: Callable) -> void:
 	parent.add_child(button)
 
 
+## Функция `_reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func _reset() -> void:
 	finni.reset_pose()
 	finni.set_animation_speed(1.0)
@@ -141,6 +157,7 @@ func _reset() -> void:
 	_place_camera()
 
 
+## Функция `_place_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func _place_camera() -> void:
 	var focus := Vector3(0, 1.78, 0)
 	camera.position = focus + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distance
@@ -149,6 +166,7 @@ func _place_camera() -> void:
 	camera.h_offset = -0.70
 
 
+## Функция `_unhandled_input`: часть поведения модуля; подробнее см. реализацию ниже.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -162,4 +180,3 @@ func _unhandled_input(event: InputEvent) -> void:
 		yaw -= event.relative.x * .009
 		pitch = clampf(pitch + event.relative.y * .007, -.12, 1.15)
 		_place_camera()
-

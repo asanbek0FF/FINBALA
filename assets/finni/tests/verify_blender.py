@@ -1,3 +1,4 @@
+# Модуль: Проверка доступности Blender и корректности собранной сцены/ресурсов.
 """Run after opening finni_rigged.blend with Blender background mode."""
 import hashlib
 import json
@@ -97,4 +98,3 @@ for side in ('L','R'):
         rig.update_tag()
         bpy.context.view_layer.update()
 print('BLENDER VERIFY PASS')
-

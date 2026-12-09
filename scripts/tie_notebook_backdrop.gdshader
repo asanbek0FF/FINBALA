@@ -1,3 +1,4 @@
+## Шейдер: Фоновый шейдер тетради: размытие и затемнение для модального окна.
 shader_type canvas_item;
 render_mode unshaded;
 

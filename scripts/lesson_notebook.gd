@@ -1,15 +1,25 @@
-﻿extends RefCounted
+extends RefCounted
+## Модуль: Интерактивный конспект урока с последовательностью объяснений и практики.
 
+## Константа `UI`: часть поведения модуля; подробнее см. реализацию ниже.
 const UI = preload("res://scripts/arcade_ui.gd")
+## Константа `PAPER`: часть поведения модуля; подробнее см. реализацию ниже.
 const PAPER := Color("#fff8e9")
+## Константа `PAPER_EDGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const PAPER_EDGE := Color("#d4c4a8")
+## Константа `TILE`: часть поведения модуля; подробнее см. реализацию ниже.
 const TILE := Color("#fffdfa")
+## Константа `BOOK_SIZE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BOOK_SIZE := Vector2(814, 638)
+## Константа `ROUTE_NAMES`: часть поведения модуля; подробнее см. реализацию ниже.
 const ROUTE_NAMES := ["Первые шаги", "Следующий шаг", "Вызов ФЕМО"]
+## Константа `MARGIN`: часть поведения модуля; подробнее см. реализацию ниже.
 const MARGIN := 67.0
+## Константа `WIDTH`: часть поведения модуля; подробнее см. реализацию ниже.
 const WIDTH := 704.0
 
 
+## Функция `_open_book`: часть поведения модуля; подробнее см. реализацию ниже.
 func _open_book(game: Variant) -> Control:
 	var ui: Variant = game.ui
 	var book := Control.new()
@@ -30,6 +40,7 @@ func _open_book(game: Variant) -> Control:
 	return book
 
 
+## Функция `build_index`: часть поведения модуля; подробнее см. реализацию ниже.
 func build_index(game: Variant) -> Control:
 	if game.mobile_ui:
 		return _mobile_index(game)
@@ -68,12 +79,14 @@ func build_index(game: Variant) -> Control:
 	return book
 
 
+## Функция `_route_status`: часть поведения модуля; подробнее см. реализацию ниже.
 func _route_status(state: Variant, chapter: int) -> String:
 	if chapter == 2:
 		return "Дополнительные задачи ФЕМО"
 	return "Основной маршрут  ·  %d из %d" % [state.core_completed(), state.core_size()]
 
 
+## Функция `build`: часть поведения модуля; подробнее см. реализацию ниже.
 func build(game: Variant) -> Control:
 	if game.mobile_ui:
 		return _mobile_lesson(game)
@@ -93,6 +106,7 @@ func build(game: Variant) -> Control:
 	return book
 
 
+## Функция `_lesson_status`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lesson_status(game: Variant) -> String:
 	if game.phase == "read":
 		return "Подготовка" if game.practice else "Мультфильм и задача"
@@ -101,6 +115,7 @@ func _lesson_status(game: Variant) -> String:
 	return "Итог задачи"
 
 
+## Функция `_progress`: часть поведения модуля; подробнее см. реализацию ниже.
 func _progress(game: Variant) -> float:
 	if game.phase == "read":
 		return 0.25
@@ -109,6 +124,7 @@ func _progress(game: Variant) -> float:
 	return 1.0
 
 
+## Функция `_read`: часть поведения модуля; подробнее см. реализацию ниже.
 func _read(game: Variant, book: Control) -> void:
 	var ui: Variant = game.ui
 	ui.label(book, "История для разбора", Rect2(MARGIN, 177, WIDTH, 38), 22, UI.GREEN, true)
@@ -121,14 +137,17 @@ func _read(game: Variant, book: Control) -> void:
 		game.open_quiz, TILE, 19)
 
 
+## Функция `_quiz_stage`: часть поведения модуля; подробнее см. реализацию ниже.
 func _quiz_stage(game: Variant) -> Dictionary:
 	return game.assessment.first_step if game.quiz_part == 0 else game.assessment
 
 
+## Функция `_quiz_prompt`: часть поведения модуля; подробнее см. реализацию ниже.
 func _quiz_prompt(game: Variant, stage: Dictionary) -> String:
 	return stage.q if game.quiz_part == 0 else "Какой ответ получается?"
 
 
+## Функция `_quiz`: часть поведения модуля; подробнее см. реализацию ниже.
 func _quiz(game: Variant, book: Control) -> void:
 	var ui: Variant = game.ui
 	var step := _quiz_stage(game)
@@ -154,12 +173,14 @@ func _quiz(game: Variant, book: Control) -> void:
 		game.narrate_text.bind(str(game.assessment.q) + " " + prompt), TILE, 19)
 
 
+## Функция `_result_text`: часть поведения модуля; подробнее см. реализацию ниже.
 func _result_text(game: Variant) -> String:
 	if game.reviewing:
 		return "Задача решена"
 	return "Решено самостоятельно" if game.result.get("independent", false) else "Решено с поддержкой"
 
 
+## Функция `_payout_text`: часть поведения модуля; подробнее см. реализацию ниже.
 func _payout_text(game: Variant) -> String:
 	var amount: int = game.result.get("reward", 0)
 	if amount > 0:
@@ -167,6 +188,7 @@ func _payout_text(game: Variant) -> String:
 	return "" if game.reviewing else "Награда за практику сегодня уже получена."
 
 
+## Функция `_result`: часть поведения модуля; подробнее см. реализацию ниже.
 func _result(game: Variant, book: Control) -> void:
 	var ui: Variant = game.ui
 	ui.icon(book, "star", Rect2(MARGIN, 195, 34, 34), Color("#bd843c"))
@@ -185,6 +207,7 @@ func _result(game: Variant, book: Control) -> void:
 	ui.button(book, "Домой", Rect2(MARGIN + 404, 531, 300, 60), game.navigate.bind("home"), UI.MINT, 22)
 
 
+## Функция `_mobile_book`: часть поведения модуля; подробнее см. реализацию ниже.
 func _mobile_book(game: Variant) -> MobileBook:
 	var book := MobileBook.new()
 	book.game = game
@@ -192,6 +215,7 @@ func _mobile_book(game: Variant) -> MobileBook:
 	return book
 
 
+## Функция `_mobile_index`: часть поведения модуля; подробнее см. реализацию ниже.
 func _mobile_index(game: Variant) -> Control:
 	var book := _mobile_book(game)
 	var state: Variant = game.state
@@ -218,6 +242,7 @@ func _mobile_index(game: Variant) -> Control:
 	return book
 
 
+## Функция `_mobile_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 func _mobile_lesson(game: Variant) -> Control:
 	var book := _mobile_book(game)
 	book.caption(_lesson_status(game), 16, true, UI.GREEN)
@@ -256,6 +281,7 @@ func _mobile_lesson(game: Variant) -> Control:
 	return book
 
 
+## Вложенный тип `MobileBook`: часть поведения модуля; подробнее см. реализацию ниже.
 class MobileBook extends Panel:
 	var game: Variant
 	var scroll: ScrollContainer
@@ -264,6 +290,7 @@ class MobileBook extends Panel:
 	var _pixels := 0.0
 
 
+	## Функция `_ready`: обработка отдельного шага логики модуля.
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip_contents = true
@@ -289,10 +316,12 @@ class MobileBook extends Panel:
 		_layout()
 
 
+	## Функция `_process`: обработка отдельного шага логики модуля.
 	func _process(_delta: float) -> void:
 		_layout()
 
 
+	## Функция `_layout`: обработка отдельного шага логики модуля.
 	func _layout() -> void:
 		var frame: Rect2 = game.study_frame()
 		var pixels: float = maxf(0.1, game.ui_pixel_scale())
@@ -305,6 +334,7 @@ class MobileBook extends Panel:
 		scale = Vector2.ONE / pixels
 
 
+	## Функция `caption`: обработка отдельного шага логики модуля.
 	func caption(text: String, points: int, bold := false, color := UI.INK) -> Label:
 		var label: Label = game.ui.label(content, text, Rect2(), points, color, bold,
 			HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -313,6 +343,7 @@ class MobileBook extends Panel:
 		return label
 
 
+	## Функция `row`: обработка отдельного шага логики модуля.
 	func row() -> HBoxContainer:
 		var container := HBoxContainer.new()
 		container.add_theme_constant_override("separation", 7)
@@ -320,6 +351,7 @@ class MobileBook extends Panel:
 		return container
 
 
+	## Функция `action`: обработка отдельного шага логики модуля.
 	func action(text: String, callback: Callable, color: Color, parent: Container = null) -> Button:
 		var owner: Container = content if parent == null else parent
 		var button: Button = game.ui.button(owner, "", Rect2(), callback, color, 16)
@@ -336,7 +368,9 @@ class MobileBook extends Panel:
 		return button
 
 
+## Вложенный тип `Ruling`: часть поведения модуля; подробнее см. реализацию ниже.
 class Ruling extends Control:
+	## Функция `_draw`: обработка отдельного шага логики модуля.
 	func _draw() -> void:
 		for y in range(188, 607, 36):
 			draw_line(Vector2(55, y), Vector2(size.x - 24, y), Color("#9a947717"), 1.0, true)

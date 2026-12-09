@@ -1,32 +1,55 @@
 extends Node
+## Модуль: Управление переходами и воспроизведением анимационных клипов Finni.
 
+## Сигнал `clip_started`: часть поведения модуля; подробнее см. реализацию ниже.
 signal clip_started(clip: StringName)
+## Сигнал `clip_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 signal clip_finished(clip: StringName)
 
+## Константа `BASE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BASE: Array[StringName] = [&"idle", &"idle_relaxed", &"idle_look_around", &"breathing", &"walk", &"run", &"sleep"]
+## Константа `HELD`: часть поведения модуля; подробнее см. реализацию ниже.
 const HELD: Array[StringName] = [&"sit", &"turn_left", &"turn_right", &"jump_start", &"jump_air"]
+## Константа `RETURN_TO_IDLE`: часть поведения модуля; подробнее см. реализацию ниже.
 const RETURN_TO_IDLE: Array[StringName] = [&"stand_up", &"wake_up", &"jump_land"]
+## Константа `REACTIONS`: часть поведения модуля; подробнее см. реализацию ниже.
 const REACTIONS: Array[StringName] = [&"tap_reaction", &"pet_reaction", &"celebration", &"correct_answer", &"incorrect_answer", &"achievement_unlocked", &"reward_received"]
+## Константа `UPPER`: часть поведения модуля; подробнее см. реализацию ниже.
 const UPPER: Array[StringName] = [&"wave_hello", &"wave_hello_left", &"wave_goodbye", &"wave_goodbye_left", &"nod_yes", &"shake_head_no", &"point_left", &"point_right", &"point_up", &"point_down", &"explain", &"talking_idle", &"talking_happy", &"listening", &"clap", &"shrug", &"hug", &"look_at_user"]
+## Константа `SLOT_NAMES`: часть поведения модуля; подробнее см. реализацию ниже.
 const SLOT_NAMES: Array[StringName] = [&"body", &"gesture", &"reaction", &"face"]
 
 static var libraries: Dictionary = {}
 
+## Состояние `player`: часть поведения модуля; подробнее см. реализацию ниже.
 var player: AnimationPlayer
+## Состояние `tree`: часть поведения модуля; подробнее см. реализацию ниже.
 var tree: AnimationTree
+## Состояние `states`: часть поведения модуля; подробнее см. реализацию ниже.
 var states: AnimationNodeStateMachine
+## Состояние `locomotion`: часть поведения модуля; подробнее см. реализацию ниже.
 var locomotion: AnimationNodeBlendSpace1D
+## Состояние `playback`: часть поведения модуля; подробнее см. реализацию ниже.
 var playback: AnimationNodeStateMachinePlayback
+## Состояние `selectors`: часть поведения модуля; подробнее см. реализацию ниже.
 var selectors: Dictionary = {}
+## Состояние `shots`: часть поведения модуля; подробнее см. реализацию ниже.
 var shots: Dictionary = {}
+## Состояние `base`: часть поведения модуля; подробнее см. реализацию ниже.
 var base: StringName = &"idle"
+## Состояние `speed`: часть поведения модуля; подробнее см. реализацию ниже.
 var speed := 1.0
+## Состояние `_base_clock`: часть поведения модуля; подробнее см. реализацию ниже.
 var _base_clock := 0.0
+## Состояние `_base_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 var _base_finished := false
+## Состояние `_jumping`: часть поведения модуля; подробнее см. реализацию ниже.
 var _jumping := false
+## Состояние `_breath_amount`: часть поведения модуля; подробнее см. реализацию ниже.
 var _breath_amount := 0.0
 
 
+## Функция `configure`: часть поведения модуля; подробнее см. реализацию ниже.
 func configure(imported: AnimationPlayer, runtime_player: AnimationPlayer, runtime_tree: AnimationTree) -> void:
 	player = runtime_player
 	tree = runtime_tree
@@ -42,6 +65,7 @@ func configure(imported: AnimationPlayer, runtime_player: AnimationPlayer, runti
 	reset()
 
 
+## Функция `_runtime_library`: часть поведения модуля; подробнее см. реализацию ниже.
 func _runtime_library(source: AnimationLibrary) -> AnimationLibrary:
 	var library := AnimationLibrary.new()
 	for clip in source.get_animation_list():
@@ -56,12 +80,14 @@ func _runtime_library(source: AnimationLibrary) -> AnimationLibrary:
 	return library
 
 
+## Функция `_node`: часть поведения модуля; подробнее см. реализацию ниже.
 func _node(clip: StringName) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
 	node.animation = clip
 	return node
 
 
+## Функция `_build_graph`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_graph() -> void:
 	tree.anim_player = tree.get_path_to(player)
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -133,10 +159,12 @@ func _build_graph() -> void:
 	playback = tree.get("parameters/base/playback") as AnimationNodeStateMachinePlayback
 
 
+## Функция `clips`: часть поведения модуля; подробнее см. реализацию ниже.
 func clips() -> PackedStringArray:
 	return player.get_animation_list()
 
 
+## Функция `play`: часть поведения модуля; подробнее см. реализацию ниже.
 func play(clip: StringName) -> bool:
 	if not player.has_animation(clip) or clip == &"RESET" or String(clip).ends_with("_once"):
 		return false
@@ -150,6 +178,7 @@ func play(clip: StringName) -> bool:
 	return _fire(clip, slot)
 
 
+## Функция `_set_base`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_base(clip: StringName) -> void:
 	if base == clip and not _base_finished:
 		return
@@ -166,6 +195,7 @@ func _set_base(clip: StringName) -> void:
 	clip_started.emit(clip)
 
 
+## Функция `_fire`: часть поведения модуля; подробнее см. реализацию ниже.
 func _fire(clip: StringName, slot: StringName) -> bool:
 	var previous: StringName = shots.get(slot, &"")
 	if previous != &"":
@@ -182,21 +212,25 @@ func _fire(clip: StringName, slot: StringName) -> bool:
 	return true
 
 
+## Функция `set_locomotion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_locomotion(amount: float) -> void:
 	tree.set("parameters/base/locomotion/blend_position", clampf(amount, 0.0, 2.0))
 	_set_base(&"locomotion")
 
 
+## Функция `set_speed`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_speed(value: float) -> void:
 	speed = clampf(value, 0.1, 3.0)
 	tree.set("parameters/speed/scale", speed)
 
 
+## Функция `play_jump`: часть поведения модуля; подробнее см. реализацию ниже.
 func play_jump() -> void:
 	_jumping = true
 	_set_base(&"jump_start")
 
 
+## Функция `advance`: часть поведения модуля; подробнее см. реализацию ниже.
 func advance(delta: float, additive_breath: bool) -> void:
 	var breath := .22 if additive_breath and base in [&"idle", &"idle_relaxed", &"idle_look_around", &"sleep"] else 0.0
 	_breath_amount = lerpf(_breath_amount, breath, 1.0 - exp(-delta * 7.0))
@@ -220,6 +254,7 @@ func advance(delta: float, additive_breath: bool) -> void:
 			_set_base(&"idle")
 
 
+## Функция `motion_weight`: часть поведения модуля; подробнее см. реализацию ниже.
 func motion_weight() -> float:
 	if shots.has(&"reaction"):
 		return 0.12
@@ -228,10 +263,12 @@ func motion_weight() -> float:
 	return 1.0
 
 
+## Функция `wing_weight`: часть поведения модуля; подробнее см. реализацию ниже.
 func wing_weight() -> float:
 	return motion_weight() * (0.30 if shots.has(&"gesture") else 1.0)
 
 
+## Функция `reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset() -> void:
 	for slot in SLOT_NAMES:
 		tree.set("parameters/%s/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
@@ -244,4 +281,3 @@ func reset() -> void:
 	base = &"idle"
 	playback.start(base)
 	tree.advance(0.0)
-

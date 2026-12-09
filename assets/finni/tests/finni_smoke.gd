@@ -1,28 +1,42 @@
 extends SceneTree
+## Модуль: Смок-тест сцены и базовой функциональности персонажа Finni.
 
+## Константа `MODEL`: часть поведения модуля; подробнее см. реализацию ниже.
 const MODEL = preload("res://assets/finni/models/finni_rigged.glb")
+## Константа `CHARACTER`: часть поведения модуля; подробнее см. реализацию ниже.
 const CHARACTER = preload("res://assets/finni/scenes/Finni.tscn")
+## Константа `DEMO`: часть поведения модуля; подробнее см. реализацию ниже.
 const DEMO = preload("res://assets/finni/demo/FinniDemo.tscn")
+## Константа `MANIFEST`: часть поведения модуля; подробнее см. реализацию ниже.
 const MANIFEST = "res://assets/finni/animations/clips.json"
+## Константа `VOICE`: часть поведения модуля; подробнее см. реализацию ниже.
 const VOICE = preload("res://assets/finni/demo/finni_greeting.wav")
 
+## Состояние `failed`: часть поведения модуля; подробнее см. реализацию ниже.
 var failed := false
+## Состояние `started`: часть поведения модуля; подробнее см. реализацию ниже.
 var started: Array[StringName] = []
+## Состояние `finished`: часть поведения модуля; подробнее см. реализацию ниже.
 var finished: Array[StringName] = []
+## Состояние `speech_ended`: часть поведения модуля; подробнее см. реализацию ниже.
 var speech_ended := false
+## Состояние `tracked_emotion`: часть поведения модуля; подробнее см. реализацию ниже.
 var tracked_emotion := false
 
 
+## Функция `_initialize`: часть поведения модуля; подробнее см. реализацию ниже.
 func _initialize() -> void:
 	run.call_deferred()
 
 
+## Функция `expect`: часть поведения модуля; подробнее см. реализацию ниже.
 func expect(condition: bool, message: String) -> void:
 	if not condition:
 		failed = true
 		push_error(message)
 
 
+## Функция `run`: часть поведения модуля; подробнее см. реализацию ниже.
 func run() -> void:
 	var rig_model := MODEL.instantiate() as Node3D
 	root.add_child(rig_model)
@@ -210,6 +224,6 @@ func run() -> void:
 	quit(1 if failed else 0)
 
 
+## Функция `_shape`: часть поведения модуля; подробнее см. реализацию ниже.
 func _shape(finni: FinniCharacter, name: StringName) -> float:
 	return finni.face.mesh.get_blend_shape_value(finni.face.indices[name])
-

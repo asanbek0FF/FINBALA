@@ -1,19 +1,34 @@
 extends Control
+## Модуль: Сюжетная анимационная сцена для иллюстрации финансовых примеров.
 
+## Сигнал `shot_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 signal shot_finished
 
+## Константа `UI`: часть поведения модуля; подробнее см. реализацию ниже.
 const UI = preload("res://scripts/arcade_ui.gd")
+## Константа `Tie`: часть поведения модуля; подробнее см. реализацию ниже.
 const Tie = preload("res://scripts/tie_face.gd")
+## Константа `BASE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BASE := Vector2(880, 388)
+## Константа `INK`: часть поведения модуля; подробнее см. реализацию ниже.
 const INK := Color("#463859")
+## Константа `PLUM`: часть поведения модуля; подробнее см. реализацию ниже.
 const PLUM := Color("#a783d9")
+## Константа `MINT`: часть поведения модуля; подробнее см. реализацию ниже.
 const MINT := Color("#80d4ac")
+## Константа `PINK`: часть поведения модуля; подробнее см. реализацию ниже.
 const PINK := Color("#f4a3b5")
+## Константа `GOLD`: часть поведения модуля; подробнее см. реализацию ниже.
 const GOLD := Color("#ffc664")
+## Константа `SKY`: часть поведения модуля; подробнее см. реализацию ниже.
 const SKY := Color("#94c9ef")
+## Константа `CREAM`: часть поведения модуля; подробнее см. реализацию ниже.
 const CREAM := Color("#fff8db")
+## Константа `WHITE`: часть поведения модуля; подробнее см. реализацию ниже.
 const WHITE := Color("#fffdf8")
+## Константа `GROUND`: часть поведения модуля; подробнее см. реализацию ниже.
 const GROUND := 322.0
+## Константа `THEMES`: часть поведения модуля; подробнее см. реализацию ниже.
 const THEMES := {
 	"balance": [Color("#fff0d0"), Color("#ffe3ab")],
 	"calendar": [Color("#e4f5df"), Color("#c9eac8")],
@@ -25,6 +40,7 @@ const THEMES := {
 	"bank": [Color("#e1f1e6"), Color("#c9e5d7")],
 	"travel": [Color("#e6f2d7"), Color("#cbe5b7")],
 }
+## Константа `GUIDE_STORIES`: часть поведения модуля; подробнее см. реализацию ниже.
 const GUIDE_STORIES := {
 	"Сон и забота дома": "sleep",
 	"Покупка одежды по сезону": "wardrobe",
@@ -34,6 +50,7 @@ const GUIDE_STORIES := {
 	"Как проходить задачи": "map",
 	"Как настроить игру": "settings",
 }
+## Константа `ACTIONS`: часть поведения модуля; подробнее см. реализацию ниже.
 const ACTIONS := {
 	"balance": ["Положить числа", "Собрать суммы", "Добавить блок"],
 	"calendar": ["Собрать урожай", "Открыть среду", "Дойти до субботы"],
@@ -58,19 +75,31 @@ const ACTIONS := {
 	"hint": ["Разложить данные"],
 }
 
+## Состояние `_ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var _ui := UI.new()
+## Состояние `_story`: часть поведения модуля; подробнее см. реализацию ниже.
 var _story := ""
+## Состояние `_alternate`: часть поведения модуля; подробнее см. реализацию ниже.
 var _alternate := false
+## Состояние `_step`: часть поведения модуля; подробнее см. реализацию ниже.
 var _step := 0
+## Состояние `_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var _motion := true
+## Состояние `_progress`: часть поведения модуля; подробнее см. реализацию ниже.
 var _progress := 0.0
+## Состояние `_action`: часть поведения модуля; подробнее см. реализацию ниже.
 var _action := 0
+## Состояние `_playing`: часть поведения модуля; подробнее см. реализацию ниже.
 var _playing := false
+## Состояние `_paused`: часть поведения модуля; подробнее см. реализацию ниже.
 var _paused := false
+## Состояние `_body`: часть поведения модуля; подробнее см. реализацию ниже.
 var _body: Array = []
+## Состояние `_mascot`: часть поведения модуля; подробнее см. реализацию ниже.
 var _mascot: Control
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -81,6 +110,7 @@ func _ready() -> void:
 	set_process(false)
 
 
+## Функция `setup`: часть поведения модуля; подробнее см. реализацию ниже.
 func setup(story: String, alternate: bool, step: int, motion: bool, body: Array) -> void:
 	_story = story
 	_alternate = alternate
@@ -96,6 +126,7 @@ func setup(story: String, alternate: bool, step: int, motion: bool, body: Array)
 	queue_redraw()
 
 
+## Функция `action_text`: часть поведения модуля; подробнее см. реализацию ниже.
 func action_text() -> String:
 	if not ACTIONS.has(_story):
 		return "Показать"
@@ -105,10 +136,12 @@ func action_text() -> String:
 	return actions[mini(_step, actions.size() - 1)]
 
 
+## Функция `can_act`: часть поведения модуля; подробнее см. реализацию ниже.
 func can_act() -> bool:
 	return not _playing and (_action == 0 or (_story == "balance" and _step == 2 and _action < 2))
 
 
+## Функция `play`: часть поведения модуля; подробнее см. реализацию ниже.
 func play() -> void:
 	if not can_act():
 		return
@@ -122,6 +155,7 @@ func play() -> void:
 	queue_redraw()
 
 
+## Функция `replay`: часть поведения модуля; подробнее см. реализацию ниже.
 func replay() -> void:
 	_progress = 0.0 if _motion else 1.0
 	_action = 0 if _motion else (2 if _story == "balance" and _step == 2 else 1)
@@ -132,6 +166,7 @@ func replay() -> void:
 	queue_redraw()
 
 
+## Функция `toggle_pause`: часть поведения модуля; подробнее см. реализацию ниже.
 func toggle_pause() -> bool:
 	if _playing:
 		_paused = not _paused
@@ -140,10 +175,12 @@ func toggle_pause() -> bool:
 	return _paused
 
 
+## Функция `is_playing`: часть поведения модуля; подробнее см. реализацию ниже.
 func is_playing() -> bool:
 	return _playing
 
 
+## Функция `show_end`: часть поведения модуля; подробнее см. реализацию ниже.
 func show_end() -> void:
 	_action = 2 if _story == "balance" and _step == 2 else 1
 	_progress = 1.0
@@ -154,6 +191,7 @@ func show_end() -> void:
 	queue_redraw()
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	_progress = minf(1.0, _progress + delta / (2.5 if _story in ["calendar", "wheel", "travel"] else 1.65))
 	_fit_mascot()
@@ -164,6 +202,7 @@ func _process(delta: float) -> void:
 		shot_finished.emit()
 
 
+## Функция `_fit_mascot`: часть поведения модуля; подробнее см. реализацию ниже.
 func _fit_mascot() -> void:
 	if not is_instance_valid(_mascot):
 		return
@@ -175,6 +214,7 @@ func _fit_mascot() -> void:
 	_mascot.rotation = sin(_progress * PI) * 0.16 if _playing and not _paused else 0.0
 
 
+## Функция `_draw`: часть поведения модуля; подробнее см. реализацию ниже.
 func _draw() -> void:
 	if size.x < 1.0 or size.y < 1.0:
 		return
@@ -217,6 +257,7 @@ func _draw() -> void:
 			_spark(Vector2(150 + i * 29, 112 - i * 16), 7.0 + 7.0 * sin((_progress - 0.75) * TAU), GOLD)
 
 
+## Функция `_hint`: часть поведения модуля; подробнее см. реализацию ниже.
 func _hint() -> void:
 	var count := mini(4, _body.size())
 	if count == 0:
@@ -231,20 +272,24 @@ func _hint() -> void:
 		_text(line, at + Vector2(chip_width * 0.5, 0), 17 if line.length() > 20 else 22, INK, chip_width - 12)
 
 
+## Функция `_ease`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ease(start: float = 0.0, end: float = 1.0) -> float:
 	return smoothstep(start, end, _progress)
 
 
+## Функция `_box`: часть поведения модуля; подробнее см. реализацию ниже.
 func _box(rect: Rect2, tint: Color, edge: Color = INK, radius: int = 13) -> void:
 	if rect.size.x < 0.2 or rect.size.y < 0.2:
 		return
 	draw_style_box(_ui.style(tint, edge, radius), rect)
 
 
+## Функция `_line`: часть поведения модуля; подробнее см. реализацию ниже.
 func _line(a: Vector2, b: Vector2, tint: Color = INK, width: float = 3.0) -> void:
 	draw_line(a, b, tint, width, true)
 
 
+## Функция `_arrow`: часть поведения модуля; подробнее см. реализацию ниже.
 func _arrow(a: Vector2, b: Vector2, tint: Color = INK, width: float = 3.5) -> void:
 	if a.distance_to(b) < 12.0:
 		return
@@ -254,6 +299,7 @@ func _arrow(a: Vector2, b: Vector2, tint: Color = INK, width: float = 3.5) -> vo
 	_line(b, b + ray.rotated(0.52), tint, width)
 
 
+## Функция `_text`: часть поведения модуля; подробнее см. реализацию ниже.
 func _text(value: Variant, at: Vector2, font_size: int = 22, tint: Color = INK, wide: float = 700.0) -> void:
 	var label := str(value)
 	var measured := _ui.bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -262,6 +308,7 @@ func _text(value: Variant, at: Vector2, font_size: int = 22, tint: Color = INK, 
 		HORIZONTAL_ALIGNMENT_CENTER, wide, points, tint)
 
 
+## Функция `_spark`: часть поведения модуля; подробнее см. реализацию ниже.
 func _spark(at: Vector2, radius: float, tint: Color) -> void:
 	var outline := PackedVector2Array()
 	for i in range(8):
@@ -269,11 +316,13 @@ func _spark(at: Vector2, radius: float, tint: Color) -> void:
 	draw_colored_polygon(outline, tint)
 
 
+## Функция `_token`: часть поведения модуля; подробнее см. реализацию ниже.
 func _token(at: Vector2, value: Variant, tint: Color = GOLD, width: float = 46.0) -> void:
 	_box(Rect2(at - Vector2(width * 0.5, 17), Vector2(width, 34)), tint, INK, 9)
 	_text(value, at, 20, INK, width - 4)
 
 
+## Функция `_eyes`: часть поведения модуля; подробнее см. реализацию ниже.
 func _eyes(at: Vector2, radius: float = 4.0) -> void:
 	for side in [-1.0, 1.0]:
 		draw_circle(at + Vector2(side * radius * 1.6, 0), radius * 1.2, WHITE, true, -1, true)
@@ -281,6 +330,7 @@ func _eyes(at: Vector2, radius: float = 4.0) -> void:
 	draw_arc(at + Vector2(0, 3), radius * 0.94, 0.05, PI - 0.05, 10, INK, 1.5, true)
 
 
+## Функция `_balance`: часть поведения модуля; подробнее см. реализацию ниже.
 func _balance() -> void:
 	var left := 9 if _alternate else 10
 	var right := 24 if _alternate else 30
@@ -328,6 +378,7 @@ func _balance() -> void:
 		_text("Что положим в пустое место?", Vector2(514, 65), 26)
 
 
+## Функция `_calendar`: часть поведения модуля; подробнее см. реализацию ниже.
 func _calendar() -> void:
 	var first := 6 if _alternate else 8
 	var second := 8 if _alternate else 4
@@ -355,6 +406,7 @@ func _calendar() -> void:
 		_text("Суббота: %d" % second, Vector2(514, 331), 24)
 
 
+## Функция `_elevator`: часть поведения модуля; подробнее см. реализацию ниже.
 func _elevator() -> void:
 	var first := 2 if _alternate else 1
 	var interval := 5 if _alternate else 4
@@ -385,11 +437,13 @@ func _elevator() -> void:
 		_text("Последняя остановка — %d" % last, Vector2(650, 298), 23)
 
 
+## Функция `_stick`: часть поведения модуля; подробнее см. реализацию ниже.
 func _stick(at: Vector2, width: float, tint: Color = GOLD) -> void:
 	_box(Rect2(at - Vector2(width / 2.0, 9), Vector2(width, 18)), tint, INK, 8)
 	_line(at + Vector2(-width * 0.32, -3), at + Vector2(width * 0.32, -3), WHITE.lightened(0.1), 2.6)
 
 
+## Функция `_sticks`: часть поведения модуля; подробнее см. реализацию ниже.
 func _sticks() -> void:
 	var pieces := 4 if _alternate else 3
 	var old := 10 if _alternate else 12
@@ -418,6 +472,7 @@ func _sticks() -> void:
 		Vector2(513, 306), 30)
 
 
+## Функция `_circles`: часть поведения модуля; подробнее см. реализацию ниже.
 func _circles() -> void:
 	var only_left := 2 if _alternate else 3
 	var both := 6 if _alternate else 9
@@ -451,6 +506,7 @@ func _circles() -> void:
 		_text("Снаружи: %d" % others, Vector2(413, 327), 26)
 
 
+## Функция `_wheel`: часть поведения модуля; подробнее см. реализацию ниже.
 func _wheel() -> void:
 	var count := 13 if _alternate else 17
 	var short_arc := 4 if _alternate else 6
@@ -482,6 +538,7 @@ func _wheel() -> void:
 		_text("Всего %d" % count, Vector2(731, 288), 27)
 
 
+## Функция `_person`: часть поведения модуля; подробнее см. реализацию ниже.
 func _person(at: Vector2, tint: Color, caption: String = "") -> void:
 	_box(Rect2(at - Vector2(28, 8), Vector2(56, 54)), tint, INK, 20)
 	draw_circle(at - Vector2(0, 24), 26, CREAM, true, -1, true)
@@ -491,6 +548,7 @@ func _person(at: Vector2, tint: Color, caption: String = "") -> void:
 		_text(caption, at + Vector2(0, 66), 22, INK, 158)
 
 
+## Функция `_cards`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cards() -> void:
 	var each := 7 if _alternate else 6
 	var names := ["Ада", "Бек", "Лия"] if _alternate else ["Айдар", "Бек", "Ансар"]
@@ -525,6 +583,7 @@ func _cards() -> void:
 		_token(from.lerp(to, _ease()) - Vector2(0, 24 * sin(_progress * PI)), moving, GOLD)
 
 
+## Функция `_basket`: часть поведения модуля; подробнее см. реализацию ниже.
 func _basket(at: Vector2, count: int, tint: Color, kind: String) -> void:
 	_box(Rect2(at - Vector2(157, 8), Vector2(314, 71)), tint, INK, 20)
 	for i in 4:
@@ -535,6 +594,7 @@ func _basket(at: Vector2, count: int, tint: Color, kind: String) -> void:
 		_item(at + Vector2(offset, -24 - rise), kind, GOLD if i % 2 == 0 else PINK)
 
 
+## Функция `_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func _item(at: Vector2, kind: String, tint: Color) -> void:
 	match kind:
 		"car":
@@ -567,6 +627,7 @@ func _item(at: Vector2, kind: String, tint: Color) -> void:
 			_token(at, "•", tint, 29)
 
 
+## Функция `_prices`: часть поведения модуля; подробнее см. реализацию ниже.
 func _prices() -> void:
 	var comparison := _story == "car"
 	var first := (4 if _alternate else 3) if comparison else 2
@@ -595,6 +656,7 @@ func _prices() -> void:
 			"%d > %d: сдачи на ещё одно не хватит" % [price, remainder_b], middle, 25)
 
 
+## Функция `_reverse`: часть поведения модуля; подробнее см. реализацию ниже.
 func _reverse() -> void:
 	var steps := ["□", "+4", "÷4", "×5", "−7", "13"] if _alternate else ["□", "+5", "÷3", "×4", "−6", "10"]
 	var values := [12, 16, 4, 20, 13] if _alternate else [7, 12, 4, 16, 10]
@@ -622,12 +684,14 @@ func _reverse() -> void:
 		_text("Где начало дорожки?", Vector2(512, 310), 26)
 
 
+## Функция `_pencil`: часть поведения модуля; подробнее см. реализацию ниже.
 func _pencil(at: Vector2, tint: Color) -> void:
 	_box(Rect2(at - Vector2(6, 18), Vector2(12, 34)), tint, INK, 4)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 15), at + Vector2(5, 15), at + Vector2(0, 23)]), INK)
 	_line(at - Vector2(0, 12), at + Vector2(0, 7), WHITE.darkened(0.07), 2.3)
 
 
+## Функция `_pencils`: часть поведения модуля; подробнее см. реализацию ниже.
 func _pencils() -> void:
 	var values := [11, 10, 9] if _alternate else [10, 6, 8]
 	var pairs := ["Аня и Рома", "Рома и Лия", "Аня и Лия"] if _alternate else [
@@ -657,12 +721,14 @@ func _pencils() -> void:
 		"%d − %d = %d" % [total, values[0], total - int(values[0])], Vector2(515, 307), 27)
 
 
+## Функция `_cup`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cup(at: Vector2, filled: bool, hue: Color = GOLD) -> void:
 	draw_arc(at + Vector2(7, 0), 7, -1.5, 1.5, 12, INK, 2, true)
 	_box(Rect2(at - Vector2(9, 8), Vector2(18, 17)), hue if filled else WHITE, INK, 5)
 	_line(at - Vector2(12, -10), at + Vector2(12, 10), hue.darkened(0.2), 2)
 
 
+## Функция `_tea`: часть поведения модуля; подробнее см. реализацию ниже.
 func _tea() -> void:
 	var little := 35 if _alternate else 41
 	var large := 51 if _alternate else 58
@@ -696,6 +762,7 @@ func _tea() -> void:
 		Vector2(512, 284), 28)
 
 
+## Функция `_travel`: часть поведения модуля; подробнее см. реализацию ниже.
 func _travel() -> void:
 	var left_speed := 8 if _alternate else 7
 	var right_speed := 12
@@ -727,6 +794,7 @@ func _travel() -> void:
 		Vector2(516, 315), 27)
 
 
+## Функция `_stat`: часть поведения модуля; подробнее см. реализацию ниже.
 func _stat(label: String, at: Vector2, value: int, hue: Color) -> void:
 	_text(label, at - Vector2(0, 26), 22)
 	for i in 10:
@@ -734,6 +802,7 @@ func _stat(label: String, at: Vector2, value: int, hue: Color) -> void:
 	_text("%d/10" % value, at + Vector2(0, 48), 19)
 
 
+## Функция `_sleep`: часть поведения модуля; подробнее см. реализацию ниже.
 func _sleep() -> void:
 	var midnight := _step == 1
 	var energy := 2 + roundi(8 * _ease(0.37, 0.94)) if midnight else 10 if _step == 2 else 7
@@ -758,12 +827,14 @@ func _sleep() -> void:
 		_stat(labels[i], Vector2(270 + i * 230, 305), [energy, 7, 8][i], hues[i])
 
 
+## Функция `_money`: часть поведения модуля; подробнее см. реализацию ниже.
 func _money(at: Vector2, amount: int, tint: Color) -> void:
 	draw_circle(at, 23, tint, true, -1, true)
 	draw_circle(at, 19, INK, false, 2.2, true)
 	_text(amount, at, 18, INK, 38)
 
 
+## Функция `_bank`: часть поведения модуля; подробнее см. реализацию ниже.
 func _bank() -> void:
 	var left := Vector2(294, 206)
 	var right := Vector2(724, 206)
@@ -790,6 +861,7 @@ func _bank() -> void:
 		_text("После лекарства: 100 − 80 = 20", Vector2(510, 65), 25)
 
 
+## Функция `_shopping`: часть поведения модуля; подробнее см. реализацию ниже.
 func _shopping() -> void:
 	var at := Vector2(306, 191)
 	var buyer := Vector2(722, 188)
@@ -837,6 +909,7 @@ func _shopping() -> void:
 		_stat(detail, Vector2(509, 238), value, MINT if _story == "kitchen" else PINK)
 
 
+## Функция `_settings_or_map`: часть поведения модуля; подробнее см. реализацию ниже.
 func _settings_or_map() -> void:
 	var scene := Array(_body)
 	if scene.is_empty():
@@ -853,5 +926,3 @@ func _settings_or_map() -> void:
 		_text(caption, at + Vector2(0, 90), 19 if caption.length() > 18 else 23, INK, 235)
 		if i > 0:
 			_arrow(at - Vector2(195, 0), at - Vector2(56, 0), hue.darkened(0.31))
-
-

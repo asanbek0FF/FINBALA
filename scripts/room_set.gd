@@ -1,11 +1,19 @@
 extends Node3D
+## Модуль: Функциональная 3D-сцена комнаты: камеры, мебель, освещение и интерактивные точки.
 
+## Константа `BACK`: часть поведения модуля; подробнее см. реализацию ниже.
 const BACK := -4.8
+## Константа `FLOOR_SHADER`: часть поведения модуля; подробнее см. реализацию ниже.
 const FLOOR_SHADER = preload("res://assets/art/room_floor.gdshader")
+## Константа `ATMOSPHERE_SHADER`: часть поведения модуля; подробнее см. реализацию ниже.
 const ATMOSPHERE_SHADER = preload("res://assets/art/room_atmosphere.gdshader")
+## Константа `BEAM_SHADER`: часть поведения модуля; подробнее см. реализацию ниже.
 const BEAM_SHADER = preload("res://assets/art/room_light_beam.gdshader")
+## Константа `MAPLE`: часть поведения модуля; подробнее см. реализацию ниже.
 const MAPLE := Color("#d8a575")
+## Константа `CREAM`: часть поведения модуля; подробнее см. реализацию ниже.
 const CREAM := Color("#f2e5ce")
+## Константа `PALETTES`: часть поведения модуля; подробнее см. реализацию ниже.
 const PALETTES := {
 	"bedroom": [Color("#e5dac7"), Color("#cfaa89"), Color("#86ad99")],
 	"wardrobe": [Color("#dcd2e8"), Color("#c9a58f"), Color("#b6a3c7")],
@@ -13,6 +21,7 @@ const PALETTES := {
 	"care": [Color("#e9dad4"), Color("#d1aa8e"), Color("#bb9aa9")],
 	"study": [Color("#d9dfca"), Color("#caa082"), Color("#9dad87")],
 }
+## Константа `WINDOWS`: часть поведения модуля; подробнее см. реализацию ниже.
 const WINDOWS := {
 	"bedroom": Rect2(-6.30, 2.72, 3.30, 2.37),
 	"wardrobe": Rect2(-1.47, 3.07, 2.06, 2.08),
@@ -20,6 +29,7 @@ const WINDOWS := {
 	"care": Rect2(-1.00, 2.68, 1.99, 2.50),
 	"study": Rect2(2.29, 3.78, 2.6, 1.77),
 }
+## Константа `PROP_REGIONS`: часть поведения модуля; подробнее см. реализацию ниже.
 const PROP_REGIONS := {
 	"bedroom": {
 		"bed": AABB(Vector3(-6.25, 0.16, -4.47), Vector3(3.27, 1.52, 4.03)),
@@ -31,6 +41,7 @@ const PROP_REGIONS := {
 	"care": {"care": AABB(Vector3(5.22, 1.48, -3.98), Vector3(1.62, 1.17, 0.79))},
 	"study": {"book": AABB(Vector3(3.47, 1.48, 1.17), Vector3(1.82, 0.19, 1.23))},
 }
+## Константа `ROOM_LIGHTS`: часть поведения модуля; подробнее см. реализацию ниже.
 const ROOM_LIGHTS := {
 	"bedroom": [Vector3(-2.65, 5.46, 2.32), Color("#ffdec0"), Color("#fff4e6")],
 	"wardrobe": [Vector3(0.30, 5.37, 3.41), Color("#ffe0cb"), Color("#eae2ff")],
@@ -39,28 +50,49 @@ const ROOM_LIGHTS := {
 	"study": [Vector3(2.05, 5.68, 2.82), Color("#ffe8bf"), Color("#f3f7dc")],
 }
 
+## Состояние `room_id`: часть поведения модуля; подробнее см. реализацию ниже.
 var room_id := "bedroom"
+## Состояние `motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var motion := true
+## Состояние `_materials`: часть поведения модуля; подробнее см. реализацию ниже.
 var _materials: Dictionary = {}
+## Состояние `_beveled_meshes`: часть поведения модуля; подробнее см. реализацию ниже.
 var _beveled_meshes: Dictionary = {}
+## Состояние `_environment`: часть поведения модуля; подробнее см. реализацию ниже.
 var _environment: Environment
+## Состояние `_key`: часть поведения модуля; подробнее см. реализацию ниже.
 var _key: SpotLight3D
+## Состояние `_fill`: часть поведения модуля; подробнее см. реализацию ниже.
 var _fill: SpotLight3D
+## Состояние `_lamp`: часть поведения модуля; подробнее см. реализацию ниже.
 var _lamp: SpotLight3D
+## Состояние `_beam_mesh`: часть поведения модуля; подробнее см. реализацию ниже.
 var _beam_mesh: CylinderMesh
+## Состояние `_sky`: часть поведения модуля; подробнее см. реализацию ниже.
 var _sky: StandardMaterial3D
+## Состояние `_floor`: часть поведения модуля; подробнее см. реализацию ниже.
 var _floor: ShaderMaterial
+## Состояние `_night_marks`: часть поведения модуля; подробнее см. реализацию ниже.
 var _night_marks: Node3D
+## Состояние `_wardrobe_doors`: часть поведения модуля; подробнее см. реализацию ниже.
 var _wardrobe_doors: Array[Node3D] = []
+## Состояние `_care_lid`: часть поведения модуля; подробнее см. реализацию ниже.
 var _care_lid: Node3D
+## Состояние `_food_piece`: часть поведения модуля; подробнее см. реализацию ниже.
 var _food_piece: MeshInstance3D
+## Состояние `_steam`: часть поведения модуля; подробнее см. реализацию ниже.
 var _steam: MeshInstance3D
+## Состояние `_page_corner`: часть поведения модуля; подробнее см. реализацию ниже.
 var _page_corner: MeshInstance3D
+## Состояние `_night`: часть поведения модуля; подробнее см. реализацию ниже.
 var _night := 0.0
+## Состояние `_night_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _night_tween: Tween
+## Состояние `_prop_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _prop_tween: Tween
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	var palette: Array = PALETTES[room_id]
 	_build_shell(palette[0], palette[1], palette[2], WINDOWS[room_id])
@@ -75,16 +107,19 @@ func _ready() -> void:
 	_build_lights()
 
 
+## Функция `pet_stand`: часть поведения модуля; подробнее см. реализацию ниже.
 func pet_stand() -> Vector3:
 	if room_id == "study":
 		return Vector3(4.56, 0.39, 0.21)
 	return Vector3(0.10 if room_id == "bedroom" else 2.72, 0.052, 0.86)
 
 
+## Функция `prop_region`: часть поведения модуля; подробнее см. реализацию ниже.
 func prop_region(id: String) -> AABB:
 	return PROP_REGIONS[room_id].get(id, AABB())
 
 
+## Функция `set_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_motion(enabled: bool) -> void:
 	motion = enabled
 	if is_instance_valid(_steam):
@@ -94,6 +129,7 @@ func set_motion(enabled: bool) -> void:
 		_set_prop_progress(0.0, false)
 
 
+## Функция `play_action`: часть поведения модуля; подробнее см. реализацию ниже.
 func play_action(kind: String, animate: bool) -> void:
 	var supported := kind in ["dress", "prepare", "eat", "inspect", "recover", "study", "start"]
 	if not supported or room_id == "bedroom":
@@ -109,6 +145,7 @@ func play_action(kind: String, animate: bool) -> void:
 	_prop_tween.tween_callback(_set_prop_progress.bind(0.0, false))
 
 
+## Функция `_set_prop_progress`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_prop_progress(progress: float, feed: bool) -> void:
 	var open := smoothstep(0.0, 0.24, progress) * (1.0 - smoothstep(0.67, 1.0, progress))
 	for index in _wardrobe_doors.size():
@@ -128,6 +165,7 @@ func _set_prop_progress(progress: float, feed: bool) -> void:
 			_food_piece.scale = Vector3.ONE * (1.0 - smoothstep(0.53, 0.65, progress) * 0.70)
 
 
+## Функция `set_night`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_night(asleep: bool, animate: bool) -> void:
 	if _night_tween and _night_tween.is_running():
 		_night_tween.kill()
@@ -139,6 +177,7 @@ func set_night(asleep: bool, animate: bool) -> void:
 		_apply_light(target)
 
 
+## Функция `_build_shell`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_shell(wall: Color, floor: Color, accent: Color, opening: Rect2) -> void:
 	for area in [
 		Rect2(-12, 0, opening.position.x + 12, 9),
@@ -166,6 +205,7 @@ func _build_shell(wall: Color, floor: Color, accent: Color, opening: Rect2) -> v
 	_window(opening)
 
 
+## Функция `_wall_band`: часть поведения модуля; подробнее см. реализацию ниже.
 func _wall_band(wall: Color, lower: Color, accent: Color) -> void:
 	var trim := wall.lerp(lower, 0.52)
 	_block(Vector3(-0.58, 1.98, BACK + 0.046), Vector3(17.36, 0.044, 0.056), trim, 0.015, false)
@@ -177,11 +217,13 @@ func _wall_band(wall: Color, lower: Color, accent: Color) -> void:
 			_diamond(Vector3(x + side * 0.20, 1.78, BACK + 0.043), 0.062, ink)
 
 
+## Функция `_diamond`: часть поведения модуля; подробнее см. реализацию ниже.
 func _diamond(at: Vector3, width: float, color: Color) -> void:
 	var detail := _block(at, Vector3(width, width, 0.022), color, 0.008, false)
 	detail.rotation.z = PI * 0.25
 
 
+## Функция `_window`: часть поведения модуля; подробнее см. реализацию ниже.
 func _window(opening: Rect2) -> void:
 	var center := opening.get_center()
 	var pane := _block(Vector3(center.x, center.y, BACK - 0.50),
@@ -218,6 +260,7 @@ func _window(opening: Rect2) -> void:
 			star.reparent(_night_marks)
 
 
+## Функция `_bedroom`: часть поведения модуля; подробнее см. реализацию ниже.
 func _bedroom() -> void:
 	var x := -4.62
 	var peach := Color("#eaa88e")
@@ -250,6 +293,7 @@ func _bedroom() -> void:
 	_wall_print(Vector2(5.12, 3.52), Color("#718f7c"))
 
 
+## Функция `_wardrobe`: часть поведения модуля; подробнее см. реализацию ниже.
 func _wardrobe() -> void:
 	var x := 5.57
 	var lilac := Color("#bfb0d1")
@@ -281,6 +325,7 @@ func _wardrobe() -> void:
 		leg.rotation.z = 0.12 * sin(angle)
 
 
+## Функция `_hanging_shirt`: часть поведения модуля; подробнее см. реализацию ниже.
 func _hanging_shirt(at: Vector3, color: Color) -> void:
 	_rod(at + Vector3.UP * 0.28, at + Vector3.UP * 0.66, 0.032, MAPLE)
 	_block(at, Vector3(0.74, 0.83, 0.14), color, 0.095)
@@ -290,6 +335,7 @@ func _hanging_shirt(at: Vector3, color: Color) -> void:
 	_cylinder(at + Vector3(0, 0.35, 0.095), 0.12, 0.12, 0.043, color.lightened(0.25), 16).rotation.x = PI * 0.5
 
 
+## Функция `_kitchen`: часть поведения модуля; подробнее см. реализацию ниже.
 func _kitchen() -> void:
 	var x := 4.66
 	var teal := Color("#b5d3c8")
@@ -326,6 +372,7 @@ func _kitchen() -> void:
 	(_steam.material_override as ShaderMaterial).set_shader_parameter("strength", 0.27)
 
 
+## Функция `_care_room`: часть поведения модуля; подробнее см. реализацию ниже.
 func _care_room() -> void:
 	_low_cabinet(Vector3(5.52, 0, -3.66), Color("#d4b7c2"))
 	for i in 3:
@@ -348,6 +395,7 @@ func _care_room() -> void:
 	_wall_print(Vector2(5.52, 3.80), Color("#a37c88"))
 
 
+## Функция `_study_room`: часть поведения модуля; подробнее см. реализацию ниже.
 func _study_room() -> void:
 	var x := 4.56
 	var upholstery := Color("#86a08b")
@@ -379,6 +427,7 @@ func _study_room() -> void:
 	_wall_print(Vector2(6.53, 4.85), Color("#7e9c83"))
 
 
+## Функция `_low_cabinet`: часть поведения модуля; подробнее см. реализацию ниже.
 func _low_cabinet(at: Vector3, color: Color) -> void:
 	for x in [-1.37, 1.37]:
 		for z in [-0.54, 0.54]:
@@ -390,6 +439,7 @@ func _low_cabinet(at: Vector3, color: Color) -> void:
 	_block(at + Vector3(0, 1.30, 0), Vector3(3.28, 0.15, 1.51), MAPLE, 0.072)
 
 
+## Функция `_books`: часть поведения модуля; подробнее см. реализацию ниже.
 func _books(at: Vector3) -> void:
 	var spines := [Color("#ad938f"), Color("#eab87f"), Color("#88aca0")]
 	for i in 3:
@@ -399,6 +449,7 @@ func _books(at: Vector3) -> void:
 		_block(center + Vector3(0.0, 0.01, 0.212), Vector3(0.096, height - 0.07, 0.025), CREAM, 0.010)
 
 
+## Функция `_fruit_bowl`: часть поведения модуля; подробнее см. реализацию ниже.
 func _fruit_bowl(at: Vector3) -> void:
 	var dish := Color("#eac388")
 	_cylinder(at + Vector3(0, 0.13, 0), 0.44, 0.25, 0.26, dish)
@@ -415,6 +466,7 @@ func _fruit_bowl(at: Vector3) -> void:
 	leaf.rotation.z = 0.38
 
 
+## Функция `_wall_print`: часть поведения модуля; подробнее см. реализацию ниже.
 func _wall_print(center: Vector2, color: Color) -> void:
 	var at := Vector3(center.x, center.y, BACK + 0.09)
 	_block(at, Vector3(2.17, 1.48, 0.14), MAPLE.darkened(0.10), 0.062)
@@ -449,6 +501,7 @@ func _wall_print(center: Vector2, color: Color) -> void:
 		_diamond(at + Vector3(side * 0.78, -0.28, 0.134), 0.11, color)
 
 
+## Функция `_lamp_model`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lamp_model(at: Vector3) -> void:
 	_cylinder(at + Vector3(0, 0.045, 0), 0.25, 0.28, 0.09, MAPLE)
 	_rod(at + Vector3(0, 0.07, -0.15), at + Vector3(0, 0.82, -0.15), 0.044, Color("#ad8261"))
@@ -459,6 +512,7 @@ func _lamp_model(at: Vector3) -> void:
 	_lamp.spot_attenuation = 2.0
 
 
+## Функция `_rug`: часть поведения модуля; подробнее см. реализацию ниже.
 func _rug(at: Vector3, color: Color) -> void:
 	var rug := _cylinder(at, 0.5, 0.497, 0.052, color, 64)
 	rug.scale = Vector3(6.55, 1.0, 4.60)
@@ -471,6 +525,7 @@ func _rug(at: Vector3, color: Color) -> void:
 	border.scale = Vector3(6.55, 0.68, 4.60)
 
 
+## Функция `_build_lights`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_lights() -> void:
 	var world_light := WorldEnvironment.new()
 	_environment = Environment.new()
@@ -499,12 +554,14 @@ func _build_lights() -> void:
 	_apply_light(0.0)
 
 
+## Функция `_hanging_lamp`: часть поведения модуля; подробнее см. реализацию ниже.
 func _hanging_lamp(at: Vector3, color: Color, width: float) -> MeshInstance3D:
 	_rod(at + Vector3.UP * 0.38, at + Vector3.UP * 2.9, 0.029, Color("#806257"))
 	_lamp_shade(at + Vector3.UP * 0.25, width * 0.53, width, 0.43, Color("#c79a7c"))
 	return _cylinder(at + Vector3.UP * 0.05, width * 0.88, width * 0.88, 0.075, color)
 
 
+## Функция `_lamp_shade`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lamp_shade(at: Vector3, top: float, bottom: float, height: float, color: Color) -> void:
 	var shade := CylinderMesh.new()
 	shade.top_radius = top
@@ -516,6 +573,7 @@ func _lamp_shade(at: Vector3, top: float, bottom: float, height: float, color: C
 	_mesh(shade, at, color, false)
 
 
+## Функция `_fixture_light`: часть поведения модуля; подробнее см. реализацию ниже.
 func _fixture_light(fixture_name: String, bulb: MeshInstance3D, target: Vector3, color: Color,
 		angle: float, reach: float, beam_length: float) -> SpotLight3D:
 	var light := SpotLight3D.new()
@@ -563,6 +621,7 @@ func _fixture_light(fixture_name: String, bulb: MeshInstance3D, target: Vector3,
 	return light
 
 
+## Функция `_fixture_energy`: часть поведения модуля; подробнее см. реализацию ниже.
 func _fixture_energy(light: SpotLight3D, energy: float, beam_strength: float) -> void:
 	light.light_energy = energy
 	var bulb := light.get_node("Diffuser") as MeshInstance3D
@@ -573,6 +632,7 @@ func _fixture_energy(light: SpotLight3D, energy: float, beam_strength: float) ->
 	(beam.material_override as ShaderMaterial).set_shader_parameter("strength", beam_strength)
 
 
+## Функция `_apply_light`: часть поведения модуля; подробнее см. реализацию ниже.
 func _apply_light(night: float) -> void:
 	_night = night
 	_environment.ambient_light_color = Color("#fff7eb").lerp(Color("#e6e9ff"), night)
@@ -587,6 +647,7 @@ func _apply_light(night: float) -> void:
 		_fixture_energy(_lamp, lerpf(0.65, 2.25, night), lerpf(0.025, 0.060, night))
 
 
+## Функция `_steam_effect`: часть поведения модуля; подробнее см. реализацию ниже.
 func _steam_effect(at: Vector3, dimensions: Vector2, color: Color) -> MeshInstance3D:
 	var plane := QuadMesh.new()
 	plane.size = dimensions
@@ -599,6 +660,7 @@ func _steam_effect(at: Vector3, dimensions: Vector2, color: Color) -> MeshInstan
 	return effect
 
 
+## Функция `_mesh`: часть поведения модуля; подробнее см. реализацию ниже.
 func _mesh(geometry: Mesh, at: Vector3, color: Color, shadows := true) -> MeshInstance3D:
 	if not _materials.has(color):
 		var material := StandardMaterial3D.new()
@@ -616,6 +678,7 @@ func _mesh(geometry: Mesh, at: Vector3, color: Color, shadows := true) -> MeshIn
 	return node
 
 
+## Функция `_block`: часть поведения модуля; подробнее см. реализацию ниже.
 func _block(at: Vector3, dimensions: Vector3, color: Color, radius := 0.0, shadows := true) -> MeshInstance3D:
 	var bevel := minf(radius, minf(dimensions.x, minf(dimensions.y, dimensions.z)) * 0.48)
 	var key := Vector4(dimensions.x, dimensions.y, dimensions.z, bevel)
@@ -629,6 +692,7 @@ func _block(at: Vector3, dimensions: Vector3, color: Color, radius := 0.0, shado
 	return _mesh(_beveled_meshes[key], at, color, shadows)
 
 
+## Функция `_ball`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ball(at: Vector3, dimensions: Vector3, color: Color, shadows := true) -> MeshInstance3D:
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.50
@@ -640,6 +704,7 @@ func _ball(at: Vector3, dimensions: Vector3, color: Color, shadows := true) -> M
 	return node
 
 
+## Функция `_cylinder`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cylinder(at: Vector3, top: float, bottom: float, height: float, color: Color, segments := 28) -> MeshInstance3D:
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = top
@@ -650,12 +715,14 @@ func _cylinder(at: Vector3, top: float, bottom: float, height: float, color: Col
 	return _mesh(cylinder, at, color)
 
 
+## Функция `_rod`: часть поведения модуля; подробнее см. реализацию ниже.
 func _rod(from: Vector3, to: Vector3, radius: float, color: Color) -> void:
 	var direction := to - from
 	var rod := _cylinder((from + to) * 0.5, radius, radius, direction.length(), color, 14)
 	rod.quaternion = Quaternion(Vector3.UP, direction.normalized())
 
 
+## Функция `_round_box`: часть поведения модуля; подробнее см. реализацию ниже.
 func _round_box(dimensions: Vector3, radius: float) -> ArrayMesh:
 	# Sample the six faces of a box and round their edges around an inset core.
 	var half := dimensions * 0.5
@@ -685,6 +752,7 @@ func _round_box(dimensions: Vector3, radius: float) -> ArrayMesh:
 	return surface.commit()
 
 
+## Функция `_bevel_steps`: часть поведения модуля; подробнее см. реализацию ниже.
 func _bevel_steps(half: float, radius: float) -> PackedFloat32Array:
 	return PackedFloat32Array([
 		-half, -half + radius * 0.35, -half + radius * 0.68, -half + radius,

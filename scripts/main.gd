@@ -1,15 +1,27 @@
 extends Control
+## Модуль: Корневой контроллер приложения: маршрутизация страниц, игровая сессия и общая компоновка интерфейса.
 
+## Константа `UI`: часть поведения модуля; подробнее см. реализацию ниже.
 const UI = preload("res://scripts/arcade_ui.gd")
+## Константа `GameState`: часть поведения модуля; подробнее см. реализацию ниже.
 const GameState = preload("res://scripts/game_state.gd")
+## Константа `CozyRoom`: часть поведения модуля; подробнее см. реализацию ниже.
 const CozyRoom = preload("res://scripts/cozy_room.gd")
+## Константа `LessonNotebook`: часть поведения модуля; подробнее см. реализацию ниже.
 const LessonNotebook = preload("res://scripts/lesson_notebook.gd")
+## Константа `TieFace`: часть поведения модуля; подробнее см. реализацию ниже.
 const TieFace = preload("res://scripts/tie_face.gd")
+## Константа `TieNotebook`: часть поведения модуля; подробнее см. реализацию ниже.
 const TieNotebook = preload("res://scripts/tie_notebook.gd")
+## Константа `TieGuides`: часть поведения модуля; подробнее см. реализацию ниже.
 const TieGuides = preload("res://scripts/tie_guides.gd")
+## Константа `MobileGameUI`: часть поведения модуля; подробнее см. реализацию ниже.
 const MobileGameUI = preload("res://scripts/mobile_game_ui.gd")
+## Константа `FRAME`: часть поведения модуля; подробнее см. реализацию ниже.
 const FRAME := Rect2(0, 0, 1440, 900)
+## Константа `SEASONS`: часть поведения модуля; подробнее см. реализацию ниже.
 const SEASONS := ["Весна", "Лето", "Осень", "Зима"]
+## Константа `ITEMS`: часть поведения модуля; подробнее см. реализацию ниже.
 const ITEMS := {
 	"jacket": ["Защищает весной, осенью и зимой", Color("#478dba")],
 	"hawaii": ["Защищает от летней жары", Color("#bc5272")],
@@ -19,66 +31,124 @@ const ITEMS := {
 	"dessert": ["Сытость до 10, здоровье −3", Color("#c76186")],
 	"medkit": ["Восстанавливает здоровье до 10", Color("#bc5272")],
 }
+## Константа `SHOP_PAGES`: часть поведения модуля; подробнее см. реализацию ниже.
 const SHOP_PAGES := [["jacket", "hawaii"], ["carb", "fat", "protein", "dessert"], ["medkit"]]
+## Константа `CARE_ROOMS`: часть поведения модуля; подробнее см. реализацию ниже.
 const CARE_ROOMS := ["wardrobe", "kitchen", "care"]
+## Константа `STUDY_PAGES`: часть поведения модуля; подробнее см. реализацию ниже.
 const STUDY_PAGES := ["map", "lesson"]
+## Константа `CHROME`: часть поведения модуля; подробнее см. реализацию ниже.
 const CHROME := Color("#f5edddf5")
+## Константа `CHROME_EDGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const CHROME_EDGE := Color("#ded1bc")
 
+## Состояние `ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var ui := UI.new()
+## Состояние `state`: часть поведения модуля; подробнее см. реализацию ниже.
 var state := GameState.new()
+## Состояние `home_room`: часть поведения модуля; подробнее см. реализацию ниже.
 var home_room := CozyRoom.new()
+## Состояние `phone_ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var phone_ui := MobileGameUI.new()
+## Состояние `audio`: часть поведения модуля; подробнее см. реализацию ниже.
 var audio: Node
+## Состояние `stage`: часть поведения модуля; подробнее см. реализацию ниже.
 var stage: Control
+## Состояние `body`: часть поведения модуля; подробнее см. реализацию ниже.
 var body: Control
+## Состояние `hud`: часть поведения модуля; подробнее см. реализацию ниже.
 var hud: Control
+## Состояние `navigation`: часть поведения модуля; подробнее см. реализацию ниже.
 var navigation: Control
+## Состояние `overlay`: часть поведения модуля; подробнее см. реализацию ниже.
 var overlay: Control
+## Состояние `toast_layer`: часть поведения модуля; подробнее см. реализацию ниже.
 var toast_layer: Control
+## Состояние `effects`: часть поведения модуля; подробнее см. реализацию ниже.
 var effects: Control
+## Состояние `page`: часть поведения модуля; подробнее см. реализацию ниже.
 var page := "home"
+## Состояние `shop_tab`: часть поведения модуля; подробнее см. реализацию ниже.
 var shop_tab := 0
+## Состояние `preview_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 var preview_outfit := ""
+## Состояние `resting`: часть поведения модуля; подробнее см. реализацию ниже.
 var resting := false
+## Состояние `nap_number`: часть поведения модуля; подробнее см. реализацию ниже.
 var nap_number := 0
+## Состояние `pending_deer_reaction`: часть поведения модуля; подробнее см. реализацию ниже.
 var pending_deer_reaction := ""
+## Состояние `map_chapter`: часть поведения модуля; подробнее см. реализацию ниже.
 var map_chapter := 0
+## Состояние `lesson_index`: часть поведения модуля; подробнее см. реализацию ниже.
 var lesson_index := 0
+## Состояние `practice`: часть поведения модуля; подробнее см. реализацию ниже.
 var practice := false
+## Состояние `reviewing`: часть поведения модуля; подробнее см. реализацию ниже.
 var reviewing := false
+## Состояние `phase`: часть поведения модуля; подробнее см. реализацию ниже.
 var phase := "read"
+## Состояние `question`: часть поведения модуля; подробнее см. реализацию ниже.
 var question: Dictionary = {}
+## Состояние `assessment`: часть поведения модуля; подробнее см. реализацию ниже.
 var assessment: Dictionary = {}
+## Состояние `quiz_part`: часть поведения модуля; подробнее см. реализацию ниже.
 var quiz_part := 0
+## Состояние `hint_requested`: часть поведения модуля; подробнее см. реализацию ниже.
 var hint_requested := false
+## Состояние `retries`: часть поведения модуля; подробнее см. реализацию ниже.
 var retries := 0
+## Состояние `answer_order`: часть поведения модуля; подробнее см. реализацию ниже.
 var answer_order: Array = []
+## Состояние `result`: часть поведения модуля; подробнее см. реализацию ниже.
 var result: Dictionary = {}
+## Состояние `feedback`: часть поведения модуля; подробнее см. реализацию ниже.
 var feedback := ""
+## Состояние `toast_sequence`: часть поведения модуля; подробнее см. реализацию ниже.
 var toast_sequence := 0
+## Состояние `page_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var page_tween: Tween
+## Состояние `lesson_notebook`: часть поведения модуля; подробнее см. реализацию ниже.
 var lesson_notebook: Control
+## Состояние `tie_button`: часть поведения модуля; подробнее см. реализацию ниже.
 var tie_button: Button
+## Состояние `tie_face`: часть поведения модуля; подробнее см. реализацию ниже.
 var tie_face: Control
+## Состояние `tie_notebook`: часть поведения модуля; подробнее см. реализацию ниже.
 var tie_notebook: Control
+## Состояние `leaving_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 var leaving_lesson := false
+## Состояние `screen_content`: часть поведения модуля; подробнее см. реализацию ниже.
 var screen_content: Control
+## Состояние `screen_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 var screen_frame := FRAME
+## Состояние `safe_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 var safe_frame := FRAME
+## Состояние `mobile_ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var mobile_ui := false
+## Состояние `portrait_ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var portrait_ui := false
+## Состояние `_pixel_scale`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pixel_scale := 1.0
+## Состояние `_reduce_system_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var _reduce_system_motion := false
+## Состояние `_page_built`: часть поведения модуля; подробнее см. реализацию ниже.
 var _page_built := false
+## Состояние `_relayout_pending`: часть поведения модуля; подробнее см. реализацию ниже.
 var _relayout_pending := false
+## Состояние `screen_shield`: часть поведения модуля; подробнее см. реализацию ниже.
 var screen_shield: ColorRect
+## Состояние `confirmation`: часть поведения модуля; подробнее см. реализацию ниже.
 var confirmation := {}
+## Состояние `browser`: часть поведения модуля; подробнее см. реализацию ниже.
 var browser: JavaScriptObject
+## Состояние `safe_area_callback`: часть поведения модуля; подробнее см. реализацию ниже.
 var safe_area_callback: JavaScriptObject
+## Состояние `logo_texture`: часть поведения модуля; подробнее см. реализацию ниже.
 var logo_texture: Texture2D
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(_close_game)
@@ -119,20 +189,24 @@ func _ready() -> void:
 		browser.finbalaGameReady = true
 
 
+## Функция `_exit_tree`: часть поведения модуля; подробнее см. реализацию ниже.
 func _exit_tree() -> void:
 	if browser and safe_area_callback:
 		browser.removeEventListener("finbala-safe-area", safe_area_callback)
 
 
+## Функция `_safe_area_changed`: часть поведения модуля; подробнее см. реализацию ниже.
 func _safe_area_changed(_args: Array) -> void:
 	_layout_screen()
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(_delta: float) -> void:
 	if is_instance_valid(tie_button) and is_instance_valid(stage):
 		_place_neck_tie()
 
 
+## Функция `_layout_screen`: часть поведения модуля; подробнее см. реализацию ниже.
 func _layout_screen() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -181,10 +255,12 @@ func _layout_screen() -> void:
 		_relayout_page.call_deferred()
 
 
+## Функция `ui_pixel_scale`: часть поведения модуля; подробнее см. реализацию ниже.
 func ui_pixel_scale() -> float:
 	return _pixel_scale
 
 
+## Функция `study_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 func study_frame() -> Rect2:
 	if not mobile_ui:
 		return Rect2(70, 115, 814, 638)
@@ -194,6 +270,7 @@ func study_frame() -> Rect2:
 	return frame
 
 
+## Функция `_relayout_page`: часть поведения модуля; подробнее см. реализацию ниже.
 func _relayout_page() -> void:
 	_relayout_pending = false
 	if leaving_lesson:
@@ -204,17 +281,20 @@ func _relayout_page() -> void:
 		confirm_dialog(dialog.title, dialog.details, dialog.action, dialog.callback)
 
 
+## Функция `_block_screen`: часть поведения модуля; подробнее см. реализацию ниже.
 func _block_screen(color: Color) -> void:
 	screen_shield = ui.shade(overlay, screen_frame, color)
 	screen_shield.mouse_filter = MOUSE_FILTER_STOP
 
 
+## Функция `_close_game`: часть поведения модуля; подробнее см. реализацию ниже.
 func _close_game() -> void:
 	if is_instance_valid(audio):
 		audio.stop_all()
 	get_tree().quit()
 
 
+## Функция `layer`: часть поведения модуля; подробнее см. реализацию ниже.
 func layer() -> Control:
 	var node := Control.new()
 	node.mouse_filter = MOUSE_FILTER_IGNORE
@@ -222,6 +302,7 @@ func layer() -> Control:
 	return node
 
 
+## Функция `clear`: часть поведения модуля; подробнее см. реализацию ниже.
 func clear(node: Node, preserve: Node = null) -> void:
 	for child in node.get_children():
 		if child == preserve:
@@ -230,6 +311,7 @@ func clear(node: Node, preserve: Node = null) -> void:
 		child.queue_free()
 
 
+## Функция `_unhandled_key_input`: часть поведения модуля; подробнее см. реализацию ниже.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if leaving_lesson or not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -248,16 +330,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Функция `sound`: часть поведения модуля; подробнее см. реализацию ниже.
 func sound(kind: String) -> void:
 	if is_instance_valid(audio):
 		audio.play(kind)
 
 
+## Функция `narrate_text`: часть поведения модуля; подробнее см. реализацию ниже.
 func narrate_text(text: String) -> void:
 	if is_instance_valid(audio):
 		audio.narrate(text)
 
 
+## Функция `apply_audio_prefs`: часть поведения модуля; подробнее см. реализацию ниже.
 func apply_audio_prefs() -> void:
 	if is_instance_valid(audio):
 		audio.set_music_enabled(state.prefs.get("music", true))
@@ -265,6 +350,7 @@ func apply_audio_prefs() -> void:
 		audio.set_voice_enabled(state.prefs.get("voice", true))
 
 
+## Функция `navigate`: часть поведения модуля; подробнее см. реализацию ниже.
 func navigate(target: String) -> void:
 	if page == target or resting or leaving_lesson:
 		return
@@ -279,6 +365,7 @@ func navigate(target: String) -> void:
 	open_page(target)
 
 
+## Функция `slide_lesson_out`: часть поведения модуля; подробнее см. реализацию ниже.
 func slide_lesson_out() -> void:
 	leaving_lesson = true
 	if page_tween and page_tween.is_running():
@@ -294,6 +381,7 @@ func slide_lesson_out() -> void:
 	leaving_lesson = false
 
 
+## Функция `open_page`: часть поведения модуля; подробнее см. реализацию ниже.
 func open_page(target: String, animate: bool = true, keep_overlay: bool = false) -> void:
 	if page_tween and page_tween.is_running():
 		page_tween.kill()
@@ -378,6 +466,7 @@ func open_page(target: String, animate: bool = true, keep_overlay: bool = false)
 			page_tween.tween_property(body, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+## Функция `make_hud`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_hud() -> void:
 	var dark_room := page == "home" and resting
 	var logo := TextureRect.new()
@@ -404,6 +493,7 @@ func make_hud() -> void:
 	ui.icon(settings, "gear", Rect2(14, 11, 27, 27), UI.GREEN)
 
 
+## Функция `coin_amount`: часть поведения модуля; подробнее см. реализацию ниже.
 func coin_amount(value: int) -> String:
 	var ending := "монет"
 	if posmod(value, 100) not in range(11, 15):
@@ -413,6 +503,7 @@ func coin_amount(value: int) -> String:
 	return "%d %s" % [value, ending]
 
 
+## Функция `make_navigation`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_navigation() -> void:
 	var dock := ui.panel(navigation, Rect2(501, 801, 438, 76), CHROME, CHROME_EDGE, 27)
 	var tabs := [["home", "Дом", "home", UI.LEAF], ["map", "Уроки", "book", UI.SUN],
@@ -430,6 +521,7 @@ func make_navigation() -> void:
 		ui.label(button, tab[1], Rect2(0, 34, 102, 23), 17, ink, true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## Функция `make_home`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_home() -> void:
 	home_room.build(self)
 	if mobile_ui:
@@ -438,6 +530,7 @@ func make_home() -> void:
 		ui.button(body, "Галстук-наставник", Rect2(45, 807, 237, 62), open_tie_mentor, UI.MINT, 18)
 
 
+## Функция `next_home_action`: часть поведения модуля; подробнее см. реализацию ниже.
 func next_home_action() -> Array:
 	if state.energy < GameState.STUDY_ENERGY:
 		return ["Поспать", rest_pet]
@@ -447,6 +540,7 @@ func next_home_action() -> Array:
 	return ["К задаче", start_lesson.bind(index, false)] if index >= 0 else ["Выбрать задачу", navigate.bind("map")]
 
 
+## Функция `room_status`: часть поведения модуля; подробнее см. реализацию ниже.
 func room_status() -> void:
 	var stats := [
 		["Силы", "moon", state.energy, Color("#8066a6")],
@@ -464,6 +558,7 @@ func room_status() -> void:
 		ui.meter(chip, Rect2(45, 31, 73, 7), float(stat[2]) / GameState.MAX_STAT, stat[3])
 
 
+## Функция `rest_pet`: часть поведения модуля; подробнее см. реализацию ниже.
 func rest_pet() -> void:
 	if resting:
 		return
@@ -478,6 +573,7 @@ func rest_pet() -> void:
 		_start_nap(nap)
 
 
+## Функция `_start_nap`: часть поведения модуля; подробнее см. реализацию ниже.
 func _start_nap(nap: int) -> void:
 	stage_react("sleep")
 	sound("sleep")
@@ -485,6 +581,7 @@ func _start_nap(nap: int) -> void:
 	get_tree().create_timer(1.95).timeout.connect(_finish_nap.bind(nap), CONNECT_ONE_SHOT)
 
 
+## Функция `_finish_nap`: часть поведения модуля; подробнее см. реализацию ниже.
 func _finish_nap(nap: int) -> void:
 	if nap != nap_number:
 		return
@@ -498,6 +595,7 @@ func _finish_nap(nap: int) -> void:
 		notify_player("Оленёнок выспался!", UI.GREEN)
 
 
+## Функция `weather_note`: часть поведения модуля; подробнее см. реализацию ниже.
 func weather_note() -> String:
 	if state.outfit == state.required_outfit():
 		return "Оленёнок одет по погоде."
@@ -506,6 +604,7 @@ func weather_note() -> String:
 	return "%s. Пригодится %s." % [SEASONS[state.season()], "лёгкая рубашка" if state.season() == 1 else "куртка"]
 
 
+## Функция `make_stage`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_stage(room_id: String) -> void:
 	var existing := is_instance_valid(stage)
 	if not existing:
@@ -525,6 +624,7 @@ func make_stage(room_id: String) -> void:
 	stage.fit_screen(screen_frame, FRAME.size.y, get_window().size, mobile_ui)
 
 
+## Функция `make_tie_button`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_tie_button() -> void:
 	if resting or (mobile_ui and not is_instance_valid(stage)):
 		return
@@ -544,6 +644,7 @@ func make_tie_button() -> void:
 		ui.label(tie_button, "Галстук-наставник", Rect2(62, 0, bounds.size.x - 73, bounds.size.y), 20, UI.GREEN, true)
 
 
+## Функция `_place_neck_tie`: часть поведения модуля; подробнее см. реализацию ниже.
 func _place_neck_tie() -> void:
 	var art: Rect2 = stage.tie_bounds()
 	tie_button.visible = art.has_area() and is_inside_tree()
@@ -558,6 +659,7 @@ func _place_neck_tie() -> void:
 	tie_face.size = art.size
 
 
+## Функция `open_tie_mentor`: часть поведения модуля; подробнее см. реализацию ниже.
 func open_tie_mentor() -> void:
 	if resting or leaving_lesson or overlay.get_child_count() > 0:
 		return
@@ -598,6 +700,7 @@ func open_tie_mentor() -> void:
 		_tie_notebook_closed.bind(previous_focus), finish)
 
 
+## Функция `_tie_notebook_closed`: часть поведения модуля; подробнее см. реализацию ниже.
 func _tie_notebook_closed(previous_focus: Control) -> void:
 	# Remove immediately so the test and other screen actions can resume this frame.
 	if is_instance_valid(tie_notebook):
@@ -608,11 +711,13 @@ func _tie_notebook_closed(previous_focus: Control) -> void:
 		previous_focus.grab_focus()
 
 
+## Функция `stage_react`: часть поведения модуля; подробнее см. реализацию ниже.
 func stage_react(kind: String) -> void:
 	if is_instance_valid(stage):
 		stage.react(kind)
 
 
+## Функция `prop_effect_origin`: часть поведения модуля; подробнее см. реализацию ниже.
 func prop_effect_origin(id: String, fallback: Vector2) -> Vector2:
 	if is_instance_valid(stage):
 		var bounds: Rect2 = stage.prop_bounds(id)
@@ -623,16 +728,19 @@ func prop_effect_origin(id: String, fallback: Vector2) -> Vector2:
 	return fallback
 
 
+## Функция `mascot_speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func mascot_speak(seconds: float) -> void:
 	if is_instance_valid(stage) and stage.has_method("speak"):
 		stage.speak(seconds)
 
 
+## Функция `mascot_stop_speaking`: часть поведения модуля; подробнее см. реализацию ниже.
 func mascot_stop_speaking() -> void:
 	if is_instance_valid(stage) and stage.has_method("speak"):
 		stage.speak(0.0)
 
 
+## Функция `greet`: часть поведения модуля; подробнее см. реализацию ниже.
 func greet() -> void:
 	if resting:
 		return
@@ -643,11 +751,13 @@ func greet() -> void:
 		notify_player("Оленёнку нужна забота.", UI.PINK)
 
 
+## Функция `section`: часть поведения модуля; подробнее см. реализацию ниже.
 func section(title: String, subtitle: String) -> void:
 	ui.label(body, title, Rect2(100, 126, 1240, 70), 52, UI.INK, true)
 	ui.label(body, subtitle, Rect2(102, 198, 1234, 50), 24, UI.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
+## Функция `make_map`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_map() -> void:
 	make_stage("study")
 	if not mobile_ui:
@@ -655,12 +765,14 @@ func make_map() -> void:
 	lesson_notebook = LessonNotebook.new().build_index(self)
 
 
+## Функция `choose_chapter`: часть поведения модуля; подробнее см. реализацию ниже.
 func choose_chapter(index: int) -> void:
 	map_chapter = index
 	sound("click")
 	open_page("map", false)
 
 
+## Функция `claim_map_bonus`: часть поведения модуля; подробнее см. реализацию ниже.
 func claim_map_bonus() -> void:
 	var amount: int = state.claim_bonus()
 	if amount > 0:
@@ -670,6 +782,7 @@ func claim_map_bonus() -> void:
 		show_effect("reward", Vector2(1135, 403))
 
 
+## Функция `start_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 func start_lesson(index: int, alternate: bool) -> void:
 	if resting or not state.can_start_lesson(index, alternate):
 		return
@@ -689,6 +802,7 @@ func start_lesson(index: int, alternate: bool) -> void:
 	stage_react("start")
 
 
+## Функция `make_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_lesson() -> void:
 	make_stage("study")
 	if not mobile_ui:
@@ -696,6 +810,7 @@ func make_lesson() -> void:
 	lesson_notebook = LessonNotebook.new().build(self)
 
 
+## Функция `open_quiz`: часть поведения модуля; подробнее см. реализацию ниже.
 func open_quiz() -> void:
 	if phase != "read" or assessment.is_empty():
 		return
@@ -708,10 +823,12 @@ func open_quiz() -> void:
 	stage_react("think")
 
 
+## Функция `quiz_question`: часть поведения модуля; подробнее см. реализацию ниже.
 func quiz_question() -> Dictionary:
 	return assessment.get("first_step", assessment) if quiz_part == 0 else assessment
 
 
+## Функция `_set_quiz_part`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_quiz_part(part: int) -> void:
 	quiz_part = part
 	var step := quiz_question()
@@ -719,6 +836,7 @@ func _set_quiz_part(part: int) -> void:
 	answer_order.shuffle()
 
 
+## Функция `submit_answer`: часть поведения модуля; подробнее см. реализацию ниже.
 func submit_answer(slot: int) -> void:
 	if phase != "quiz" or slot < 0 or slot >= answer_order.size() or overlay.get_child_count() > 0:
 		return
@@ -774,6 +892,7 @@ func submit_answer(slot: int) -> void:
 	show_effect(beat, Vector2(1151, 400))
 
 
+## Функция `make_shop`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_shop() -> void:
 	make_stage(CARE_ROOMS[shop_tab])
 	home_room.add_shop_hotspot(self)
@@ -824,6 +943,7 @@ func make_shop() -> void:
 		ui.label(tag, title, Rect2(8, 0, 260, 44), 18, UI.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## Функция `wardrobe_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func wardrobe_item(card: Control, key: String, item: Dictionary, visual: Array, accent: Color) -> void:
 	ui.panel(card, Rect2(84, 10, 53, 44), accent, accent, 12)
 	ui.icon(card, key, Rect2(95, 16, 31, 31), visual[1])
@@ -837,6 +957,7 @@ func wardrobe_item(card: Control, key: String, item: Dictionary, visual: Array, 
 	ui.button(card, action, Rect2(10, 170, 201, 38), choose_item.bind(key), accent, 17, equipped)
 
 
+## Функция `care_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func care_item(card: Control, item: Dictionary, key: String, visual: Array, accent: Color) -> void:
 	ui.panel(card, Rect2(11, 13, 45, 46), accent, accent, 13)
 	ui.icon(card, key, Rect2(18, 21, 31, 31), visual[1])
@@ -847,6 +968,7 @@ func care_item(card: Control, item: Dictionary, key: String, visual: Array, acce
 	ui.button(card, action, Rect2(10, 85, card.size.x - 20, 39), choose_item.bind(key), accent, 17)
 
 
+## Функция `open_care_tab`: часть поведения модуля; подробнее см. реализацию ниже.
 func open_care_tab(index: int) -> void:
 	if resting or index < 0 or index >= SHOP_PAGES.size():
 		return
@@ -856,6 +978,7 @@ func open_care_tab(index: int) -> void:
 	sound("wardrobe" if index == 0 else "tab")
 
 
+## Функция `try_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 func try_outfit(key: String) -> void:
 	preview_outfit = key
 	open_page("shop", false)
@@ -864,11 +987,13 @@ func try_outfit(key: String) -> void:
 	show_effect("dress", Vector2(1107, 431))
 
 
+## Функция `wear_home_outfit`: часть поведения модуля; подробнее см. реализацию ниже.
 func wear_home_outfit() -> void:
 	state.wear_home_outfit()
 	try_outfit("")
 
 
+## Функция `choose_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func choose_item(key: String) -> void:
 	if key in state.owned:
 		buy_item(key)
@@ -892,6 +1017,7 @@ func choose_item(key: String) -> void:
 	confirm_dialog(item.name, "%s\n%s" % [payment, impact], "Купить", buy_item.bind(key))
 
 
+## Функция `buy_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func buy_item(key: String) -> void:
 	clear(overlay)
 	var error: String = state.buy(key)
@@ -910,6 +1036,7 @@ func buy_item(key: String) -> void:
 	notify_player("%s · готово" % GameState.SHOP[key].name, UI.GREEN)
 
 
+## Функция `rescue_pet`: часть поведения модуля; подробнее см. реализацию ниже.
 func rescue_pet() -> void:
 	if state.rescue():
 		sound("care")
@@ -919,6 +1046,7 @@ func rescue_pet() -> void:
 		notify_player("Оленёнку лучше!", UI.GREEN)
 
 
+## Функция `make_bank`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_bank() -> void:
 	section("Копилка", "Откладывай игровые монеты или возвращай их в кошелёк.")
 	var wallet := ui.panel(body, Rect2(100, 277, 600, 396), UI.WHITE, UI.BORDER, 28)
@@ -927,6 +1055,7 @@ func make_bank() -> void:
 	bank_card(bank, "Накопления", state.savings, true)
 
 
+## Функция `bank_card`: часть поведения модуля; подробнее см. реализацию ниже.
 func bank_card(card: Panel, title: String, amount: int, withdraw: bool) -> void:
 	ui.icon(card, "bank" if withdraw else "coin", Rect2(36, 36, 49, 49), UI.GREEN if withdraw else Color("#ffd27e"))
 	ui.label(card, title, Rect2(105, 30, 457, 64), 31, UI.INK, true)
@@ -939,6 +1068,7 @@ func bank_card(card: Panel, title: String, amount: int, withdraw: bool) -> void:
 			move_coins.bind(-count if withdraw else count), UI.WHITE if withdraw else UI.GREEN, 23, count == 0 or count > amount)
 
 
+## Функция `move_coins`: часть поведения модуля; подробнее см. реализацию ниже.
 func move_coins(amount: int) -> void:
 	if state.transfer(amount):
 		sound("save")
@@ -947,6 +1077,7 @@ func move_coins(amount: int) -> void:
 		notify_player("%s: %s" % ["Возвращено" if amount < 0 else "Отложено", coin_amount(absi(amount))], UI.GREEN)
 
 
+## Функция `make_settings`: часть поведения модуля; подробнее см. реализацию ниже.
 func make_settings() -> void:
 	section("Настройки", "Выбери, что тебе удобно.")
 	var settings := [["music", "Музыка"], ["effects", "Звуки игры"], ["voice", "Голос и реплики"], ["motion", "Анимации и частицы"]]
@@ -967,11 +1098,13 @@ func make_settings() -> void:
 		ui.button(body, "Лицензии", Rect2(921, 514, 158, 39), _open_licenses, UI.TILE, 17)
 
 
+## Функция `_open_licenses`: часть поведения модуля; подробнее см. реализацию ниже.
 func _open_licenses() -> void:
 	if browser:
 		browser.open("credits.html", "_blank", "noopener")
 
 
+## Функция `toggle_pref`: часть поведения модуля; подробнее см. реализацию ниже.
 func toggle_pref(key: String) -> void:
 	state.prefs[key] = not state.prefs.get(key, true)
 	state.save()
@@ -980,11 +1113,13 @@ func toggle_pref(key: String) -> void:
 	open_page("settings", false)
 
 
+## Функция `ask_reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func ask_reset() -> void:
 	confirm_dialog("Сбросить прогресс?", "Уроки, монеты и покупки вернутся к начальному состоянию. Настройки звука сохранятся.",
 		"Сбросить", reset_progress)
 
 
+## Функция `reset_progress`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset_progress() -> void:
 	nap_number += 1
 	resting = false
@@ -995,6 +1130,7 @@ func reset_progress() -> void:
 	notify_player("Начата новая игра.", UI.GREEN)
 
 
+## Функция `confirm_dialog`: часть поведения модуля; подробнее см. реализацию ниже.
 func confirm_dialog(title: String, details: String, action: String, callback: Callable) -> void:
 	clear(overlay)
 	confirmation = {"title": title, "details": details, "action": action, "callback": callback}
@@ -1029,16 +1165,19 @@ func confirm_dialog(title: String, details: String, action: String, callback: Ca
 	cancel.grab_focus()
 
 
+## Функция `_dismiss_confirmation`: часть поведения модуля; подробнее см. реализацию ниже.
 func _dismiss_confirmation() -> void:
 	confirmation = {}
 	clear(overlay)
 
 
+## Функция `_accept_confirmation`: часть поведения модуля; подробнее см. реализацию ниже.
 func _accept_confirmation(callback: Callable) -> void:
 	_dismiss_confirmation()
 	callback.call()
 
 
+## Функция `notify_player`: часть поведения модуля; подробнее см. реализацию ниже.
 func notify_player(message: String, color: Color) -> void:
 	clear(toast_layer)
 	toast_sequence += 1
@@ -1059,6 +1198,7 @@ func notify_player(message: String, color: Color) -> void:
 		clear(toast_layer)
 
 
+## Функция `show_effect`: часть поведения модуля; подробнее см. реализацию ниже.
 func show_effect(kind: String, origin: Vector2) -> void:
 	if is_instance_valid(effects):
 		effects.burst(kind, origin)

@@ -1,5 +1,7 @@
 extends Control
+## Модуль: Конструктор сюжетных визуальных наклеек и иллюстраций истории.
 
+## Константа `TOPICS`: часть поведения модуля; подробнее см. реализацию ниже.
 const TOPICS := {
 	"Равные суммы": "balance",
 	"Ритм двух дней": "calendar",
@@ -16,18 +18,28 @@ const TOPICS := {
 	"Навстречу друг другу": "travel",
 }
 
+## Константа `INK`: часть поведения модуля; подробнее см. реализацию ниже.
 const INK := Color("#68517f")
+## Константа `PLUM`: часть поведения модуля; подробнее см. реализацию ниже.
 const PLUM := Color("#b997ee")
+## Константа `MINT`: часть поведения модуля; подробнее см. реализацию ниже.
 const MINT := Color("#99d9ba")
+## Константа `HONEY`: часть поведения модуля; подробнее см. реализацию ниже.
 const HONEY := Color("#ffce77")
+## Константа `BERRY`: часть поведения модуля; подробнее см. реализацию ниже.
 const BERRY := Color("#ee9cba")
 
+## Состояние `kind`: часть поведения модуля; подробнее см. реализацию ниже.
 var kind := ""
+## Состояние `step`: часть поведения модуля; подробнее см. реализацию ниже.
 var step := 0
+## Состояние `card`: часть поведения модуля; подробнее см. реализацию ниже.
 var card := 0
+## Состояние `practice_variant`: часть поведения модуля; подробнее см. реализацию ниже.
 var practice_variant := false
 
 
+## Функция `_draw`: часть поведения модуля; подробнее см. реализацию ниже.
 func _draw() -> void:
 	var fit := minf(size.x / 68.0, size.y / 49.0)
 	draw_set_transform(size * 0.5, 0.0, Vector2.ONE * fit)
@@ -66,6 +78,7 @@ func _draw() -> void:
 			_travel()
 
 
+## Функция `_balance`: часть поведения модуля; подробнее см. реализацию ниже.
 func _balance() -> void:
 	var lean := 0.0 if step >= 2 else (5.0 if card % 2 == 0 else -5.0)
 	_line(Vector2(0, -12), Vector2(0, 17))
@@ -81,6 +94,7 @@ func _balance() -> void:
 	draw_circle(Vector2(0, -11), 4.2, PLUM, true, -1.0, true)
 
 
+## Функция `_calendar`: часть поведения модуля; подробнее см. реализацию ниже.
 func _calendar() -> void:
 	_rect(Rect2(-20, -17, 40, 36), Color("#fffdfb"))
 	draw_rect(Rect2(-19, -16, 38, 9), PLUM)
@@ -91,6 +105,7 @@ func _calendar() -> void:
 		draw_circle(at, 3.9, HONEY if i % 2 == card % 2 else MINT, true, -1.0, true)
 
 
+## Функция `_elevator`: часть поведения модуля; подробнее см. реализацию ниже.
 func _elevator() -> void:
 	_rect(Rect2(-20, -20, 28, 42), Color("#fffdfb"))
 	for level in range(4):
@@ -99,6 +114,7 @@ func _elevator() -> void:
 	_arrow(Vector2(18, 14), Vector2(18, -15), MINT)
 
 
+## Функция `_sticks`: часть поведения модуля; подробнее см. реализацию ниже.
 func _sticks() -> void:
 	if card == 0 and step == 0:
 		_line(Vector2(-24, 9), Vector2(24, -7), INK, 6.8)
@@ -115,6 +131,7 @@ func _sticks() -> void:
 		_line(left, right, HONEY if i == 0 else MINT, 4.0)
 
 
+## Функция `_circles`: часть поведения модуля; подробнее см. реализацию ниже.
 func _circles() -> void:
 	var left := Vector2(-11, 0)
 	var right := Vector2(11, 0)
@@ -127,6 +144,7 @@ func _circles() -> void:
 	draw_circle(Vector2(-15 if card == 0 else (15 if card == 1 else 0), 0), 4.6, HONEY, true, -1.0, true)
 
 
+## Функция `_wheel`: часть поведения модуля; подробнее см. реализацию ниже.
 func _wheel() -> void:
 	var center := Vector2(0, -2)
 	_line(center, Vector2(-12, 22))
@@ -152,6 +170,7 @@ func _wheel() -> void:
 	draw_circle(center, 2.7, HONEY, true, -1.0, true)
 
 
+## Функция `_cards`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cards() -> void:
 	for i in range(3):
 		var x := -26 + i * 17
@@ -161,6 +180,7 @@ func _cards() -> void:
 	_arrow(Vector2(16, -18), Vector2(-12, -18), BERRY)
 
 
+## Функция `_car`: часть поведения модуля; подробнее см. реализацию ниже.
 func _car() -> void:
 	_polygon([Vector2(-27, 2), Vector2(-20, -2), Vector2(-13, -12), Vector2(8, -12),
 		Vector2(19, -2), Vector2(27, 3), Vector2(27, 12), Vector2(-27, 12)], MINT)
@@ -170,6 +190,7 @@ func _car() -> void:
 		draw_circle(Vector2(x, 12), 2.2, PLUM, true, -1.0, true)
 
 
+## Функция `_album`: часть поведения модуля; подробнее см. реализацию ниже.
 func _album() -> void:
 	_rect(Rect2(-20, -13, 44, 31), Color("#fffdfb"))
 	_rect(Rect2(-24, -17, 44, 31), MINT)
@@ -178,6 +199,7 @@ func _album() -> void:
 	_polygon([Vector2(-9, 4), Vector2(-2, -4), Vector2(4, 0), Vector2(8, -5), Vector2(12, 4)], PLUM)
 
 
+## Функция `_cake`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cake() -> void:
 	_polygon([Vector2(-16, -3), Vector2(16, -3), Vector2(11, 17), Vector2(-11, 17)], HONEY)
 	for x in [-7, 0, 7]:
@@ -188,6 +210,7 @@ func _cake() -> void:
 	draw_circle(Vector2(1, -18), 4.0, Color("#db678e"), true, -1.0, true)
 
 
+## Функция `_cookie`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cookie() -> void:
 	draw_circle(Vector2.ZERO, 18.0, HONEY, true, -1.0, true)
 	draw_circle(Vector2.ZERO, 18.0, INK, false, 1.6, true)
@@ -195,6 +218,7 @@ func _cookie() -> void:
 		draw_circle(at, 2.4, INK, true, -1.0, true)
 
 
+## Функция `_reverse`: часть поведения модуля; подробнее см. реализацию ниже.
 func _reverse() -> void:
 	var direction := -1 if step > 0 else 1
 	_arrow(Vector2(-19 * direction, -10), Vector2(24 * direction, -10), PLUM)
@@ -203,6 +227,7 @@ func _reverse() -> void:
 		draw_circle(Vector2(x, 1), 2.5, HONEY, true, -1.0, true)
 
 
+## Функция `_pencils`: часть поведения модуля; подробнее см. реализацию ниже.
 func _pencils() -> void:
 	for i in range(3):
 		var x := -21 + i * 13
@@ -212,6 +237,7 @@ func _pencils() -> void:
 		_polygon([Vector2(x - 3, y - 2), Vector2(x + 3, y + 2), Vector2(x - 4, y + 7)], INK)
 
 
+## Функция `_tea`: часть поведения модуля; подробнее см. реализацию ниже.
 func _tea() -> void:
 	for x in [-11, 14]:
 		draw_arc(Vector2(x + 8, 3), 6, -1.57, 1.57, 12, INK, 1.7, true)
@@ -221,6 +247,7 @@ func _tea() -> void:
 		draw_arc(Vector2(x + 3, -11), 5.0, 2.2, 4.3, 9, PLUM, 1.8, true)
 
 
+## Функция `_travel`: часть поведения модуля; подробнее см. реализацию ниже.
 func _travel() -> void:
 	_arrow(Vector2(-29, 9), Vector2(-4, 9), PLUM)
 	_arrow(Vector2(29, 9), Vector2(4, 9), MINT)
@@ -229,6 +256,7 @@ func _travel() -> void:
 		Vector2(2, -5), Vector2(-6, 0), Vector2(-5, -5)], HONEY)
 
 
+## Функция `_arrow`: часть поведения модуля; подробнее см. реализацию ниже.
 func _arrow(start: Vector2, end: Vector2, color: Color) -> void:
 	var direction := (end - start).normalized()
 	var side := direction.orthogonal()
@@ -236,15 +264,18 @@ func _arrow(start: Vector2, end: Vector2, color: Color) -> void:
 	_polygon([end, end - direction * 8.0 + side * 5.0, end - direction * 8.0 - side * 5.0], color)
 
 
+## Функция `_rect`: часть поведения модуля; подробнее см. реализацию ниже.
 func _rect(bounds: Rect2, color: Color) -> void:
 	draw_rect(bounds, color)
 	draw_rect(bounds, INK, false, 1.6, true)
 
 
+## Функция `_line`: часть поведения модуля; подробнее см. реализацию ниже.
 func _line(start: Vector2, end: Vector2, color: Color = INK, width: float = 2.2) -> void:
 	draw_line(start, end, color, width, true)
 
 
+## Функция `_polygon`: часть поведения модуля; подробнее см. реализацию ниже.
 func _polygon(points: Array, color: Color) -> void:
 	var outline := PackedVector2Array(points)
 	draw_colored_polygon(outline, color)

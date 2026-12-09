@@ -1,39 +1,71 @@
 extends SubViewportContainer
+## Модуль: Визуальная сцена наставника и анимационных реплик урока.
 
+## Сигнал `greeted`: часть поведения модуля; подробнее см. реализацию ниже.
 signal greeted
 
+## Константа `INK`: часть поведения модуля; подробнее см. реализацию ниже.
 const INK := Color("#443148")
+## Константа `HAIR`: часть поведения модуля; подробнее см. реализацию ниже.
 const HAIR := Color("#533044")
+## Константа `SKIN`: часть поведения модуля; подробнее см. реализацию ниже.
 const SKIN := Color("#efab7c")
+## Константа `SLEEVE`: часть поведения модуля; подробнее см. реализацию ниже.
 const SLEEVE := Color("#ffe5ad")
+## Константа `VEST`: часть поведения модуля; подробнее см. реализацию ниже.
 const VEST := Color("#426247")
+## Константа `GREEN`: часть поведения модуля; подробнее см. реализацию ниже.
 const GREEN := Color("#199c49")
+## Константа `EYE`: часть поведения модуля; подробнее см. реализацию ниже.
 const EYE := Color("#3f293b")
 
+## Состояние `rig`: часть поведения модуля; подробнее см. реализацию ниже.
 var rig: Node3D
+## Состояние `pivot`: часть поведения модуля; подробнее см. реализацию ниже.
 var pivot: Node3D
+## Состояние `head`: часть поведения модуля; подробнее см. реализацию ниже.
 var head: Node3D
+## Состояние `torso`: часть поведения модуля; подробнее см. реализацию ниже.
 var torso: Node3D
+## Состояние `arms`: часть поведения модуля; подробнее см. реализацию ниже.
 var arms: Array[Node3D] = []
+## Состояние `elbows`: часть поведения модуля; подробнее см. реализацию ниже.
 var elbows: Array[Node3D] = []
+## Состояние `feet`: часть поведения модуля; подробнее см. реализацию ниже.
 var feet: Array[Node3D] = []
+## Состояние `eyes`: часть поведения модуля; подробнее см. реализацию ниже.
 var eyes: Array[Node3D] = []
+## Состояние `tie`: часть поведения модуля; подробнее см. реализацию ниже.
 var tie: Node3D
+## Состояние `tie_eyes`: часть поведения модуля; подробнее см. реализацию ниже.
 var tie_eyes: Array[Node3D] = []
+## Состояние `mouth`: часть поведения модуля; подробнее см. реализацию ниже.
 var mouth: MeshInstance3D
+## Состояние `camera`: часть поведения модуля; подробнее см. реализацию ниже.
 var camera: Camera3D
+## Состояние `materials`: часть поведения модуля; подробнее см. реализацию ниже.
 var materials: Dictionary = {}
+## Состояние `reduced`: часть поведения модуля; подробнее см. реализацию ниже.
 var reduced := false
+## Состояние `dragging`: часть поведения модуля; подробнее см. реализацию ниже.
 var dragging := false
+## Состояние `target_yaw`: часть поведения модуля; подробнее см. реализацию ниже.
 var target_yaw := 0.0
+## Состояние `yaw`: часть поведения модуля; подробнее см. реализацию ниже.
 var yaw := 0.0
+## Состояние `moved`: часть поведения модуля; подробнее см. реализацию ниже.
 var moved := false
+## Состояние `clock`: часть поведения модуля; подробнее см. реализацию ниже.
 var clock := 0.0
+## Состояние `age`: часть поведения модуля; подробнее см. реализацию ниже.
 var age := 2.0
+## Состояние `gesture`: часть поведения модуля; подробнее см. реализацию ниже.
 var gesture := "idle"
+## Состояние `speaking`: часть поведения модуля; подробнее см. реализацию ниже.
 var speaking := 0.0
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	stretch = true
 	mouse_filter = MOUSE_FILTER_STOP
@@ -70,23 +102,28 @@ func _ready() -> void:
 	build_model()
 
 
+## Функция `fit_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func fit_camera() -> void:
 	camera.size = maxf(5.07, 3.4 / maxf(0.1, size.x / maxf(1.0, size.y)))
 
 
+## Функция `set_reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_reduced_motion(value: bool) -> void:
 	reduced = value
 
 
+## Функция `speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func speak(duration: float) -> void:
 	speaking = maxf(0.0, duration)
 
 
+## Функция `react`: часть поведения модуля; подробнее см. реализацию ниже.
 func react(kind: String) -> void:
 	gesture = kind
 	age = 0.0
 
 
+## Функция `_gui_input`: часть поведения модуля; подробнее см. реализацию ниже.
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		dragging = event.pressed
@@ -103,6 +140,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## Функция `build_model`: часть поведения модуля; подробнее см. реализацию ниже.
 func build_model() -> void:
 	torso = joint(rig, Vector3(0, 1.86, 0))
 	shape(torso, Vector3(0, 0.22, 0), Vector3(0.69, 0.83, 0.39), VEST)
@@ -155,6 +193,7 @@ func build_model() -> void:
 	clip.rotation.z = 0.49
 
 
+## Функция `build_tie`: часть поведения модуля; подробнее см. реализацию ниже.
 func build_tie() -> void:
 	shape(tie, Vector3(0, -0.045, 0.018), Vector3(0.156, 0.119, 0.083), Color("#16834c"))
 	var points := [Vector3(-0.102, -0.105, 0.031), Vector3(-0.219, -0.51, 0.053),
@@ -177,6 +216,7 @@ func build_tie() -> void:
 	shape(tie, Vector3(0, -0.538, 0.064), Vector3(0.041, 0.031, 0.024), Color("#18503a"), false)
 
 
+## Функция `joint`: часть поведения модуля; подробнее см. реализацию ниже.
 func joint(parent: Node, position_3d: Vector3) -> Node3D:
 	var node := Node3D.new()
 	node.position = position_3d
@@ -184,6 +224,7 @@ func joint(parent: Node, position_3d: Vector3) -> Node3D:
 	return node
 
 
+## Функция `shape`: часть поведения модуля; подробнее см. реализацию ниже.
 func shape(parent: Node, position_3d: Vector3, radius: Vector3, color: Color, outline: bool = true) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var ball := SphereMesh.new()
@@ -205,6 +246,7 @@ func shape(parent: Node, position_3d: Vector3, radius: Vector3, color: Color, ou
 	return node
 
 
+## Функция `pigment`: часть поведения модуля; подробнее см. реализацию ниже.
 func pigment(color: Color, outline: bool = false) -> Material:
 	var key := color.to_html() + ("-edge" if outline else "")
 	if materials.has(key):
@@ -221,6 +263,7 @@ func pigment(color: Color, outline: bool = false) -> Material:
 	return paint
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	clock += delta
 	age += delta

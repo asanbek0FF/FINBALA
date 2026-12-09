@@ -1,3 +1,4 @@
+## Шейдер: Шейдер пола комнаты: текстура поверхности и локальное освещение.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 

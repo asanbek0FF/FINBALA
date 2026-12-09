@@ -1,50 +1,94 @@
 extends Control
+## Модуль: Экран анимированного объяснения на страницах тетради.
 
+## Константа `UI`: часть поведения модуля; подробнее см. реализацию ниже.
 const UI = preload("res://scripts/arcade_ui.gd")
+## Константа `Tie`: часть поведения модуля; подробнее см. реализацию ниже.
 const Tie = preload("res://scripts/tie_face.gd")
+## Константа `Topics`: часть поведения модуля; подробнее см. реализацию ниже.
 const Topics = preload("res://scripts/tie_story_sticker.gd")
+## Константа `FilmStage`: часть поведения модуля; подробнее см. реализацию ниже.
 const FilmStage = preload("res://scripts/tie_cartoon_stage.gd")
+## Константа `Backdrop`: часть поведения модуля; подробнее см. реализацию ниже.
 const Backdrop = preload("res://scripts/tie_notebook_backdrop.gdshader")
+## Константа `PAPER_SIZE`: часть поведения модуля; подробнее см. реализацию ниже.
 const PAPER_SIZE := Vector2(1160, 716)
+## Константа `INK`: часть поведения модуля; подробнее см. реализацию ниже.
 const INK := Color("#2f2942")
+## Константа `GREEN`: часть поведения модуля; подробнее см. реализацию ниже.
 const GREEN := Color("#23674e")
+## Константа `MUTED`: часть поведения модуля; подробнее см. реализацию ниже.
 const MUTED := Color("#645c70")
 
+## Состояние `_game`: часть поведения модуля; подробнее см. реализацию ниже.
 var _game: Variant
+## Состояние `_ui`: часть поведения модуля; подробнее см. реализацию ниже.
 var _ui := UI.new()
+## Состояние `_steps`: часть поведения модуля; подробнее см. реализацию ниже.
 var _steps: Array
+## Состояние `_story`: часть поведения модуля; подробнее см. реализацию ниже.
 var _story := ""
+## Состояние `_story_variant`: часть поведения модуля; подробнее см. реализацию ниже.
 var _story_variant := false
+## Состояние `_on_close`: часть поведения модуля; подробнее см. реализацию ниже.
 var _on_close: Callable
+## Состояние `_on_finish`: часть поведения модуля; подробнее см. реализацию ниже.
 var _on_finish: Callable
+## Состояние `_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 var _finished := false
+## Состояние `_screen`: часть поведения модуля; подробнее см. реализацию ниже.
 var _screen := Rect2()
+## Состояние `_safe`: часть поведения модуля; подробнее см. реализацию ниже.
 var _safe := Rect2()
+## Состояние `_pixels`: часть поведения модуля; подробнее см. реализацию ниже.
 var _pixels := 0.0
+## Состояние `_index`: часть поведения модуля; подробнее см. реализацию ниже.
 var _index := 0
+## Состояние `_playing`: часть поведения модуля; подробнее см. реализацию ниже.
 var _playing := false
+## Состояние `_elapsed`: часть поведения модуля; подробнее см. реализацию ниже.
 var _elapsed := 0.0
+## Состояние `_caption_time`: часть поведения модуля; подробнее см. реализацию ниже.
 var _caption_time := 3.0
+## Состояние `_duration`: часть поведения модуля; подробнее см. реализацию ниже.
 var _duration := 4.0
+## Состояние `_showing_proof`: часть поведения модуля; подробнее см. реализацию ниже.
 var _showing_proof := false
+## Состояние `_progress`: часть поведения модуля; подробнее см. реализацию ниже.
 var _progress: ProgressBar
+## Состояние `_cut`: часть поведения модуля; подробнее см. реализацию ниже.
 var _cut: Tween
+## Состояние `_caption`: часть поведения модуля; подробнее см. реализацию ниже.
 var _caption := ""
+## Состояние `_proof`: часть поведения модуля; подробнее см. реализацию ниже.
 var _proof := ""
+## Состояние `_shade`: часть поведения модуля; подробнее см. реализацию ниже.
 var _shade: ColorRect
+## Состояние `_blur`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blur: ShaderMaterial
+## Состояние `_paper`: часть поведения модуля; подробнее см. реализацию ниже.
 var _paper: Panel
+## Состояние `_rays`: часть поведения модуля; подробнее см. реализацию ниже.
 var _rays: SpeedLines
+## Состояние `_scene`: часть поведения модуля; подробнее см. реализацию ниже.
 var _scene: Control
+## Состояние `_flight`: часть поведения модуля; подробнее см. реализацию ниже.
 var _flight: Control
+## Состояние `_opening`: часть поведения модуля; подробнее см. реализацию ниже.
 var _opening: Tween
+## Состояние `_header`: часть поведения модуля; подробнее см. реализацию ниже.
 var _header: Label
+## Состояние `_step_title`: часть поведения модуля; подробнее см. реализацию ниже.
 var _step_title: Label
+## Состояние `_captions`: часть поведения модуля; подробнее см. реализацию ниже.
 var _captions: ScrollContainer
+## Состояние `_subtitles`: часть поведения модуля; подробнее см. реализацию ниже.
 var _subtitles: Label
+## Состояние `_source`: часть поведения модуля; подробнее см. реализацию ниже.
 var _source: Label
 
 
+## Функция `show_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 func show_lesson(game: Variant, title: String, steps: Array, source: String, origin: Vector2,
 		on_close: Callable, on_finish: Callable) -> void:
 	if _game != null or steps.is_empty():
@@ -76,15 +120,18 @@ func show_lesson(game: Variant, title: String, steps: Array, source: String, ori
 		_reveal_paper()
 
 
+## Функция `_on_backdrop_input`: часть поведения модуля; подробнее см. реализацию ниже.
 func _on_backdrop_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		close_lesson()
 
 
+## Функция `close_lesson`: часть поведения модуля; подробнее см. реализацию ниже.
 func close_lesson() -> void:
 	_dismiss(false)
 
 
+## Функция `_dismiss`: часть поведения модуля; подробнее см. реализацию ниже.
 func _dismiss(completed: bool) -> void:
 	if _finished:
 		return
@@ -101,6 +148,7 @@ func _dismiss(completed: bool) -> void:
 		_on_finish.call()
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	if _game == null or _finished:
 		return
@@ -118,6 +166,7 @@ func _process(delta: float) -> void:
 		_cut_to_next()
 
 
+## Функция `_build_paper`: часть поведения модуля; подробнее см. реализацию ниже.
 func _build_paper(title: String, source: String) -> void:
 	_paper = _ui.panel(self, Rect2(Vector2.ZERO, PAPER_SIZE), Color("#fffdf5"), Color("#dbccea"), 24)
 	_paper.mouse_filter = MOUSE_FILTER_STOP
@@ -158,6 +207,7 @@ func _build_paper(title: String, source: String) -> void:
 	_paper.focus_mode = Control.FOCUS_ALL
 
 
+## Функция `_layout_screen`: часть поведения модуля; подробнее см. реализацию ниже.
 func _layout_screen() -> void:
 	var screen: Rect2 = _game.screen_frame
 	var safe: Rect2 = _game.safe_frame
@@ -209,6 +259,7 @@ func _layout_screen() -> void:
 	_place(_source, Rect2(margin, foot + 1, width, 14), 11 if portrait else 13)
 
 
+## Функция `_place`: часть поведения модуля; подробнее см. реализацию ниже.
 func _place(node: Control, rect: Rect2, points: int = 0) -> void:
 	if points > 0:
 		node.add_theme_font_size_override("font_size", points)
@@ -217,11 +268,13 @@ func _place(node: Control, rect: Rect2, points: int = 0) -> void:
 	node.pivot_offset = node.size * 0.5
 
 
+## Функция `_caption_layout`: часть поведения модуля; подробнее см. реализацию ниже.
 func _caption_layout(rect: Rect2, points: int) -> void:
 	_place(_captions, rect)
 	_subtitles.add_theme_font_size_override("font_size", points)
 
 
+## Функция `_zoom_from`: часть поведения модуля; подробнее см. реализацию ниже.
 func _zoom_from(origin: Vector2) -> void:
 	var center := _safe.get_center()
 	var flight_size := Vector2(194, 287) * clampf((_paper.size * _paper.scale).y / 700.0, 0.65, 1.8)
@@ -240,10 +293,12 @@ func _zoom_from(origin: Vector2) -> void:
 	_opening.chain().tween_callback(_reveal_paper)
 
 
+## Функция `_set_blur`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_blur(value: float) -> void:
 	_blur.set_shader_parameter("amount", value)
 
 
+## Функция `_reveal_paper`: часть поведения модуля; подробнее см. реализацию ниже.
 func _reveal_paper() -> void:
 	_paper.show()
 	_paper.grab_focus()
@@ -260,11 +315,13 @@ func _reveal_paper() -> void:
 	_opening.chain().tween_callback(_clear_zoom)
 
 
+## Функция `_clear_zoom`: часть поведения модуля; подробнее см. реализацию ниже.
 func _clear_zoom() -> void:
 	_rays.hide()
 	_flight.queue_free()
 
 
+## Функция `_cut_to_next`: часть поведения модуля; подробнее см. реализацию ниже.
 func _cut_to_next() -> void:
 	_playing = false
 	if _index + 1 >= _steps.size():
@@ -280,6 +337,7 @@ func _cut_to_next() -> void:
 	_cut.tween_property(_scene, "modulate:a", 1.0, 0.24)
 
 
+## Функция `_show_step`: часть поведения модуля; подробнее см. реализацию ниже.
 func _show_step() -> void:
 	var step: Dictionary = _steps[_index]
 	_caption = str(step.get("text", ""))
@@ -306,14 +364,17 @@ func _show_step() -> void:
 		_scene.show_end()
 
 
+## Функция `_scene_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 func _scene_finished() -> void:
 	if _playing and _scene.can_act():
 		_scene.play()
 
 
+## Вложенный тип `SpeedLines`: часть поведения модуля; подробнее см. реализацию ниже.
 class SpeedLines extends Control:
 	var center := Vector2.ZERO
 
+	## Функция `_draw`: обработка отдельного шага логики модуля.
 	func _draw() -> void:
 		var radius := size.length() * 0.59
 		var inner_size := minf(size.x, size.y) * 0.16

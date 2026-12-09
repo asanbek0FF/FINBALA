@@ -1,32 +1,44 @@
 extends Control
+## Модуль: Процедурный персонаж-гало, нарисованный примитивами для UI-сцены.
 
+## Константа `GREEN`: часть поведения модуля; подробнее см. реализацию ниже.
 const GREEN := Color("#139849")
+## Константа `SHADOW`: часть поведения модуля; подробнее см. реализацию ниже.
 const SHADOW := Color("#11723c")
+## Константа `EYE`: часть поведения модуля; подробнее см. реализацию ниже.
 const EYE := Color("#f9fbf8")
+## Константа `PUPIL`: часть поведения модуля; подробнее см. реализацию ниже.
 const PUPIL := Color("#010207")
+## Константа `SMILE`: часть поведения модуля; подробнее см. реализацию ниже.
 const SMILE := Color("#1b1514")
+## Константа `FACE_SIZE`: часть поведения модуля; подробнее см. реализацию ниже.
 const FACE_SIZE := Vector2(232, 365)
 
+## Состояние `reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var reduced_motion := false:
 	set(value):
 		reduced_motion = value
 		set_process(not value)
 		queue_redraw()
 
+## Состояние `_time`: часть поведения модуля; подробнее см. реализацию ниже.
 var _time := 0.0
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_process(not reduced_motion)
 	resized.connect(queue_redraw)
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 
 
+## Функция `_draw`: часть поведения модуля; подробнее см. реализацию ниже.
 func _draw() -> void:
 	var unit := minf(size.x / FACE_SIZE.x, size.y / FACE_SIZE.y)
 	if unit <= 0.0:
@@ -65,6 +77,7 @@ func _draw() -> void:
 	], SMILE)
 
 
+## Функция `_shape`: часть поведения модуля; подробнее см. реализацию ниже.
 func _shape(points: Array, color: Color) -> void:
 	var polygon := PackedVector2Array(points)
 	draw_colored_polygon(polygon, color)

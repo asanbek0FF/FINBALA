@@ -1,5 +1,7 @@
 extends Control
+## Модуль: Вводная сцена и стартовый переход приложения.
 
+## Константа `GAME_SCENE`: часть поведения модуля; подробнее см. реализацию ниже.
 const GAME_SCENE := "res://scenes/main.tscn"
 
 @onready var logo: TextureRect = $Center/Brand/Mark/Logo
@@ -7,6 +9,7 @@ const GAME_SCENE := "res://scenes/main.tscn"
 @onready var status: Label = $Center/Brand/Status
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	if OS.has_feature("web"):
 		var browser := JavaScriptBridge.get_interface("window")
@@ -29,6 +32,7 @@ func _ready() -> void:
 	_open_game()
 
 
+## Функция `_open_game`: часть поведения модуля; подробнее см. реализацию ниже.
 func _open_game() -> void:
 	if get_tree().change_scene_to_file(GAME_SCENE) != OK:
 		status.text = "Не удалось загрузить игру."

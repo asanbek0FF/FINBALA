@@ -1,11 +1,18 @@
 extends Node
+## Модуль: Центр аудио: озвучка, звуковые эффекты и синхронизация речи с мимикой.
 
+## Сигнал `speech_started`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_started(duration: float)
+## Сигнал `speech_ended`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_ended
 
+## Константа `BASE_PATH`: часть поведения модуля; подробнее см. реализацию ниже.
 const BASE_PATH := "res://assets/audio/"
+## Константа `ROOM_TRACKS`: часть поведения модуля; подробнее см. реализацию ниже.
 const ROOM_TRACKS := ["lobby", "quiz", "room-night", "room-wardrobe", "room-kitchen", "room-care", "room-bank"]
+## Константа `MODES`: часть поведения модуля; подробнее см. реализацию ниже.
 const MODES := {"quiz": 1, "study": 1, "night": 2, "wardrobe": 3, "kitchen": 4, "care": 5, "bank": 6}
+## Константа `EFFECTS`: часть поведения модуля; подробнее см. реализацию ниже.
 const EFFECTS := {
 	"click": ["click.wav", -8.0], "tab": ["tab.wav", -9.0], "hello": ["tab.wav", -10.0],
 	"start": ["start.wav", -8.0], "correct": ["correct.wav", -8.0], "wrong": ["wrong.wav", -11.0],
@@ -17,32 +24,53 @@ const EFFECTS := {
 	"mentor_scale": ["mentor_scale.ogg", -8.0], "mentor_coin": ["mentor_coin.ogg", -10.0],
 	"mentor_prop": ["mentor_prop.ogg", -8.0], "room_open": ["room_open.ogg", -7.0],
 }
+## Константа `VOICE_COUNTS`: часть поведения модуля; подробнее см. реализацию ниже.
 const VOICE_COUNTS := {
 	"hello": 2, "correct": 3, "wrong": 2, "near_miss": 2, "reward": 1, "level": 1,
 	"finish": 1, "eat": 2, "sleep": 1, "wake": 1, "dress": 2, "care": 1,
 }
 
+## Состояние `_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var _enabled := true
+## Состояние `_music_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var _music_enabled := true
+## Состояние `_voice_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var _voice_enabled := true
+## Состояние `_effects_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var _effects_enabled := true
+## Состояние `_track_index`: часть поведения модуля; подробнее см. реализацию ниже.
 var _track_index := 0
+## Состояние `_track_gains`: часть поведения модуля; подробнее см. реализацию ниже.
 var _track_gains := PackedFloat32Array()
+## Состояние `_duck_db`: часть поведения модуля; подробнее см. реализацию ниже.
 var _duck_db := 0.0
+## Состояние `_music`: часть поведения модуля; подробнее см. реализацию ниже.
 var _music: Array[AudioStreamPlayer] = []
+## Состояние `_effects`: часть поведения модуля; подробнее см. реализацию ниже.
 var _effects: Array[AudioStreamPlayer] = []
+## Состояние `_effect_streams`: часть поведения модуля; подробнее см. реализацию ниже.
 var _effect_streams := {}
+## Состояние `_voice_streams`: часть поведения модуля; подробнее см. реализацию ниже.
 var _voice_streams := {}
+## Состояние `_last_voice_index`: часть поведения модуля; подробнее см. реализацию ниже.
 var _last_voice_index := {}
+## Состояние `_voice`: часть поведения модуля; подробнее см. реализацию ниже.
 var _voice: AudioStreamPlayer
+## Состояние `_narrating`: часть поведения модуля; подробнее см. реализацию ниже.
 var _narrating := false
+## Состояние `_next_effect`: часть поведения модуля; подробнее см. реализацию ниже.
 var _next_effect := 0
+## Состояние `_last_voice_at`: часть поведения модуля; подробнее см. реализацию ниже.
 var _last_voice_at := -10000
+## Состояние `_mix_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _mix_tween: Tween
+## Состояние `_duck_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _duck_tween: Tween
+## Состояние `_voice_tween`: часть поведения модуля; подробнее см. реализацию ниже.
 var _voice_tween: Tween
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for kind in EFFECTS:
@@ -72,6 +100,7 @@ func _ready() -> void:
 	_start_on_visible_frame()
 
 
+## Функция `_start_on_visible_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 func _start_on_visible_frame() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -80,10 +109,12 @@ func _start_on_visible_frame() -> void:
 		_start_track(_track_index)
 
 
+## Функция `_exit_tree`: часть поведения модуля; подробнее см. реализацию ниже.
 func _exit_tree() -> void:
 	stop_all()
 
 
+## Функция `stop_all`: часть поведения модуля; подробнее см. реализацию ниже.
 func stop_all() -> void:
 	_enabled = false
 	for animation in [_mix_tween, _duck_tween, _voice_tween]:
@@ -97,6 +128,7 @@ func stop_all() -> void:
 		_voice.stream = null
 
 
+## Функция `play`: часть поведения модуля; подробнее см. реализацию ниже.
 func play(kind: String) -> void:
 	if not _enabled or not is_node_ready():
 		return
@@ -111,6 +143,7 @@ func play(kind: String) -> void:
 	_play_emote(kind)
 
 
+## Функция `_play_emote`: часть поведения модуля; подробнее см. реализацию ниже.
 func _play_emote(kind: String) -> void:
 	var variants: Array = _voice_streams.get(kind, [])
 	if not _voice_enabled or _narrating or variants.is_empty():
@@ -133,6 +166,7 @@ func _play_emote(kind: String) -> void:
 	_voice_tween.tween_callback(_speak.bind(variants[index], volume, false))
 
 
+## Функция `narrate`: часть поведения модуля; подробнее см. реализацию ниже.
 func narrate(text: String) -> float:
 	if not _enabled or not _voice_enabled or not is_node_ready():
 		return 0.0
@@ -147,16 +181,19 @@ func narrate(text: String) -> float:
 	return 0.0
 
 
+## Функция `set_narration_paused`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_narration_paused(paused: bool) -> void:
 	if _narrating and is_instance_valid(_voice):
 		_voice.stream_paused = paused
 		_animate_duck(0.0 if paused else -12.0, 0.18)
 
 
+## Функция `is_narrating`: часть поведения модуля; подробнее см. реализацию ниже.
 func is_narrating() -> bool:
 	return _narrating and _voice.playing
 
 
+## Функция `stop_voice`: часть поведения модуля; подробнее см. реализацию ниже.
 func stop_voice() -> void:
 	if _voice_tween and _voice_tween.is_running():
 		_voice_tween.kill()
@@ -170,6 +207,7 @@ func stop_voice() -> void:
 		_narrating = false
 
 
+## Функция `set_mode`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_mode(mode: String) -> void:
 	var index: int = MODES.get(mode, 0)
 	if index == _track_index:
@@ -185,6 +223,7 @@ func set_mode(mode: String) -> void:
 	_mix_tween.tween_callback(_stop_inactive_tracks)
 
 
+## Функция `_start_track`: часть поведения модуля; подробнее см. реализацию ниже.
 func _start_track(index: int) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -194,44 +233,52 @@ func _start_track(index: int) -> void:
 		player.stream_paused = not _music_enabled
 
 
+## Функция `_stop_inactive_tracks`: часть поведения модуля; подробнее см. реализацию ниже.
 func _stop_inactive_tracks() -> void:
 	for index in _music.size():
 		if index != _track_index:
 			_music[index].stop()
 
 
+## Функция `set_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_enabled(enabled: bool) -> void:
 	_enabled = enabled
 	_refresh_enabled()
 
 
+## Функция `set_music_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_music_enabled(enabled: bool) -> void:
 	_music_enabled = enabled
 	_refresh_enabled()
 
 
+## Функция `set_voice_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_voice_enabled(enabled: bool) -> void:
 	_voice_enabled = enabled
 	_refresh_enabled()
 
 
+## Функция `set_effects_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_effects_enabled(enabled: bool) -> void:
 	_effects_enabled = enabled
 	_refresh_enabled()
 
 
+## Функция `_new_player`: часть поведения модуля; подробнее см. реализацию ниже.
 func _new_player() -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	add_child(player)
 	return player
 
 
+## Функция `_load_clip`: часть поведения модуля; подробнее см. реализацию ниже.
 func _load_clip(path: String) -> AudioStream:
 	if ResourceLoader.exists(path):
 		return load(path) as AudioStream
 	return null
 
 
+## Функция `_refresh_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func _refresh_enabled() -> void:
 	if not _voice:
 		return
@@ -244,6 +291,7 @@ func _refresh_enabled() -> void:
 		stop_voice()
 
 
+## Функция `_speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func _speak(spoken: AudioStream, volume: float, narration: bool) -> void:
 	_narrating = narration
 	_voice.stream = spoken
@@ -254,6 +302,7 @@ func _speak(spoken: AudioStream, volume: float, narration: bool) -> void:
 		speech_started.emit(spoken.get_length())
 
 
+## Функция `_voice_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 func _voice_finished() -> void:
 	_animate_duck(0.0, 0.28)
 	if not _narrating:
@@ -261,6 +310,7 @@ func _voice_finished() -> void:
 	_narrating = false
 
 
+## Функция `_animate_duck`: часть поведения модуля; подробнее см. реализацию ниже.
 func _animate_duck(target: float, duration: float) -> void:
 	if _duck_tween and _duck_tween.is_running():
 		_duck_tween.kill()
@@ -268,17 +318,20 @@ func _animate_duck(target: float, duration: float) -> void:
 	_duck_tween.tween_method(_set_music_duck, _duck_db, target, duration)
 
 
+## Функция `_set_music_duck`: часть поведения модуля; подробнее см. реализацию ниже.
 func _set_music_duck(value: float) -> void:
 	_duck_db = value
 	_update_music_gain()
 
 
+## Функция `_mix_tracks`: часть поведения модуля; подробнее см. реализацию ниже.
 func _mix_tracks(progress: float, from: PackedFloat32Array, to: int) -> void:
 	for index in _track_gains.size():
 		_track_gains[index] = lerpf(from[index], 1.0 if index == to else 0.0, progress)
 	_update_music_gain()
 
 
+## Функция `_update_music_gain`: часть поведения модуля; подробнее см. реализацию ниже.
 func _update_music_gain() -> void:
 	for index in _music.size():
 		var scene_db := -26.0 if index == MODES["night"] else -17.0

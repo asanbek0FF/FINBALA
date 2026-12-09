@@ -1,29 +1,52 @@
 extends RefCounted
+## Модуль: Набор общих строительных элементов и стилевых помощников интерфейса.
 
+## Константа `SYMBOLS`: часть поведения модуля; подробнее см. реализацию ниже.
 const SYMBOLS = preload("res://assets/fonts/finbala-math-symbols.ttf")
+## Константа `INK`: часть поведения модуля; подробнее см. реализацию ниже.
 const INK := Color("#172f29")
+## Константа `WHITE`: часть поведения модуля; подробнее см. реализацию ниже.
 const WHITE := Color("#ffffff")
+## Константа `PAGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const PAGE := Color("#ebf7e7")
+## Константа `MUTED`: часть поведения модуля; подробнее см. реализацию ниже.
 const MUTED := Color("#4f6760")
+## Константа `BORDER`: часть поведения модуля; подробнее см. реализацию ниже.
 const BORDER := Color("#d6e4db")
+## Константа `PANEL`: часть поведения модуля; подробнее см. реализацию ниже.
 const PANEL := Color("#ffffff")
+## Константа `TILE`: часть поведения модуля; подробнее см. реализацию ниже.
 const TILE := Color("#ebf2ed")
+## Константа `GREEN`: часть поведения модуля; подробнее см. реализацию ниже.
 const GREEN := Color("#14714a")
+## Константа `MINT`: часть поведения модуля; подробнее см. реализацию ниже.
 const MINT := Color("#d6f0d9")
+## Константа `LEAF`: часть поведения модуля; подробнее см. реализацию ниже.
 const LEAF := Color("#a7e578")
+## Константа `SUN`: часть поведения модуля; подробнее см. реализацию ниже.
 const SUN := Color("#ffcf72")
+## Константа `SKY`: часть поведения модуля; подробнее см. реализацию ниже.
 const SKY := Color("#a6daf7")
+## Константа `LAVENDER`: часть поведения модуля; подробнее см. реализацию ниже.
 const LAVENDER := Color("#d6c2ff")
+## Константа `PEACH`: часть поведения модуля; подробнее см. реализацию ниже.
 const PEACH := Color("#ffb6a0")
+## Константа `GOLD`: часть поведения модуля; подробнее см. реализацию ниже.
 const GOLD := Color("#9a600b")
+## Константа `LILAC`: часть поведения модуля; подробнее см. реализацию ниже.
 const LILAC := Color("#566d87")
+## Константа `PINK`: часть поведения модуля; подробнее см. реализацию ниже.
 const PINK := Color("#9e3b48")
 
+## Состояние `font`: часть поведения модуля; подробнее см. реализацию ниже.
 var font: Font
+## Состояние `bold`: часть поведения модуля; подробнее см. реализацию ниже.
 var bold: Font
+## Состояние `motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var motion := true
 
 
+## Функция `_init`: часть поведения модуля; подробнее см. реализацию ниже.
 func _init() -> void:
 	if OS.has_feature("web"):
 		var scalable := ThemeDB.get_default_theme().default_font.duplicate() as FontFile
@@ -41,6 +64,7 @@ func _init() -> void:
 	bold = _system_font(800)
 
 
+## Функция `_system_font`: часть поведения модуля; подробнее см. реализацию ниже.
 func _system_font(weight: int) -> SystemFont:
 	var system_font := SystemFont.new()
 	system_font.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans"])
@@ -49,12 +73,14 @@ func _system_font(weight: int) -> SystemFont:
 	return system_font
 
 
+## Функция `place`: часть поведения модуля; подробнее см. реализацию ниже.
 func place(parent: Node, node: Control, box: Rect2) -> void:
 	parent.add_child(node)
 	node.position = box.position
 	node.size = box.size
 
 
+## Функция `style`: часть поведения модуля; подробнее см. реализацию ниже.
 func style(fill: Color, edge: Color, radius: int, depth: int = 0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
@@ -68,6 +94,7 @@ func style(fill: Color, edge: Color, radius: int, depth: int = 0) -> StyleBoxFla
 	return box
 
 
+## Функция `panel`: часть поведения модуля; подробнее см. реализацию ниже.
 func panel(parent: Node, box: Rect2, fill: Color = PANEL, edge: Color = BORDER, radius: int = 24) -> Panel:
 	var node := Panel.new()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,6 +103,7 @@ func panel(parent: Node, box: Rect2, fill: Color = PANEL, edge: Color = BORDER, 
 	return node
 
 
+## Функция `shade`: часть поведения модуля; подробнее см. реализацию ниже.
 func shade(parent: Node, box: Rect2, color: Color) -> ColorRect:
 	var node := ColorRect.new()
 	node.color = color
@@ -84,6 +112,7 @@ func shade(parent: Node, box: Rect2, color: Color) -> ColorRect:
 	return node
 
 
+## Функция `label`: часть поведения модуля; подробнее см. реализацию ниже.
 func label(parent: Node, value: String, box: Rect2, points: int, color: Color = INK,
 	heavy: bool = false, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var node := Label.new()
@@ -102,6 +131,7 @@ func label(parent: Node, value: String, box: Rect2, points: int, color: Color = 
 	return node
 
 
+## Функция `button`: часть поведения модуля; подробнее см. реализацию ниже.
 func button(parent: Node, value: String, box: Rect2, callback: Callable, color: Color = TILE,
 	points: int = 23, disabled: bool = false) -> Button:
 	var node := Button.new()
@@ -132,6 +162,7 @@ func button(parent: Node, value: String, box: Rect2, callback: Callable, color: 
 	return node
 
 
+## Функция `_animate_button`: часть поведения модуля; подробнее см. реализацию ниже.
 func _animate_button(node: Button, target: float) -> void:
 	if not motion or node.disabled:
 		return
@@ -143,6 +174,7 @@ func _animate_button(node: Button, target: float) -> void:
 	animation.tween_property(node, "scale", Vector2.ONE * target, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+## Функция `meter`: часть поведения модуля; подробнее см. реализацию ниже.
 func meter(parent: Node, box: Rect2, ratio: float, color: Color) -> void:
 	panel(parent, box, Color("#d4e6d8"), Color("#d4e6d8"), 8)
 	var width := box.size.x * clampf(ratio, 0.0, 1.0)
@@ -150,6 +182,7 @@ func meter(parent: Node, box: Rect2, ratio: float, color: Color) -> void:
 		panel(parent, Rect2(box.position, Vector2(width, box.size.y)), color, color, 8)
 
 
+## Функция `icon`: часть поведения модуля; подробнее см. реализацию ниже.
 func icon(parent: Node, name: String, box: Rect2, color: Color) -> void:
 	var node := ArcadeIcon.new()
 	node.kind = name
@@ -158,13 +191,16 @@ func icon(parent: Node, name: String, box: Rect2, color: Color) -> void:
 	place(parent, node, box)
 
 
+## Функция `scenery`: часть поведения модуля; подробнее см. реализацию ниже.
 func scenery(parent: Node, box: Rect2) -> void:
 	var node := Meadow.new()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place(parent, node, box)
 
 
+## Вложенный тип `Meadow`: часть поведения модуля; подробнее см. реализацию ниже.
 class Meadow extends Control:
+	## Функция `_draw`: обработка отдельного шага логики модуля.
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, size / Vector2(540, 490))
 		draw_circle(Vector2(288, 246), 186, Color("#d3ebd9"), true, -1, true)
@@ -179,10 +215,12 @@ class Meadow extends Control:
 		draw_circle(Vector2(120, 284), 5, Color("#bddcc6"), true, -1, true)
 
 
+## Вложенный тип `ArcadeIcon`: часть поведения модуля; подробнее см. реализацию ниже.
 class ArcadeIcon extends Control:
 	var kind := ""
 	var tint := Color.WHITE
 
+	## Функция `_draw`: обработка отдельного шага логики модуля.
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, size / 32.0)
 		match kind:
@@ -273,8 +311,10 @@ class ArcadeIcon extends Control:
 					vertices.append(Vector2(16, 16) + point * (14.0 if i % 2 == 0 else 6.0))
 				draw_colored_polygon(vertices, tint)
 
+	## Функция `path`: обработка отдельного шага логики модуля.
 	func path(points: Array, color: Color, thickness: float) -> void:
 		draw_polyline(PackedVector2Array(points), color, thickness, true)
 
+	## Функция `polygon`: обработка отдельного шага логики модуля.
 	func polygon(points: Array, color: Color) -> void:
 		draw_colored_polygon(PackedVector2Array(points), color)

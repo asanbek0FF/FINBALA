@@ -1,13 +1,21 @@
 extends RefCounted
+## Модуль: Адаптивная оболочка интерфейса для телефонов и других узких экранов.
 
+## Константа `UI`: часть поведения модуля; подробнее см. реализацию ниже.
 const UI = preload("res://scripts/arcade_ui.gd")
+## Константа `PAD`: часть поведения модуля; подробнее см. реализацию ниже.
 const PAD := 12.0
+## Константа `TOP`: часть поведения модуля; подробнее см. реализацию ниже.
 const TOP := 52.0
+## Константа `DOCK`: часть поведения модуля; подробнее см. реализацию ниже.
 const DOCK := 54.0
+## Константа `SHELL`: часть поведения модуля; подробнее см. реализацию ниже.
 const SHELL := Color("#fff9eef5")
+## Константа `EDGE`: часть поведения модуля; подробнее см. реализацию ниже.
 const EDGE := Color("#e3d9c4")
 
 
+## Функция `mount`: часть поведения модуля; подробнее см. реализацию ниже.
 func mount(game: Variant, parent: Control, frame: Rect2) -> Control:
 	var host := Control.new()
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -17,6 +25,7 @@ func mount(game: Variant, parent: Control, frame: Rect2) -> Control:
 	return host
 
 
+## Функция `content_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 func content_frame(game: Variant) -> Rect2:
 	var pixels: float = game.ui_pixel_scale()
 	var margins := Vector2(PAD, TOP + 9) / pixels
@@ -24,6 +33,7 @@ func content_frame(game: Variant) -> Rect2:
 		game.safe_frame.size - Vector2(PAD * 2, TOP + DOCK + 19) / pixels)
 
 
+## Функция `centered_panel_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 func centered_panel_frame(game: Variant) -> Rect2:
 	var frame := content_frame(game)
 	var width := minf(frame.size.x, 472.0 / game.ui_pixel_scale())
@@ -32,6 +42,7 @@ func centered_panel_frame(game: Variant) -> Rect2:
 	return frame
 
 
+## Функция `header`: часть поведения модуля; подробнее см. реализацию ниже.
 func header(game: Variant) -> void:
 	var frame: Rect2 = game.safe_frame
 	var host := mount(game, game.hud, Rect2(Vector2.ZERO, frame.size))
@@ -56,6 +67,7 @@ func header(game: Variant) -> void:
 	ui.icon(settings, "gear", Rect2(11, 11, 22, 22), UI.GREEN)
 
 
+## Функция `navigation`: часть поведения модуля; подробнее см. реализацию ниже.
 func navigation(game: Variant) -> void:
 	var frame: Rect2 = game.safe_frame
 	var pixels: float = game.ui_pixel_scale()
@@ -83,6 +95,7 @@ func navigation(game: Variant) -> void:
 		ui.label(button, item[1], Rect2(0, 24, width - 2, 20), 13, color, true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## Функция `home`: часть поведения модуля; подробнее см. реализацию ниже.
 func home(game: Variant) -> void:
 	var view := content_frame(game)
 	var host := mount(game, game.body, view)
@@ -114,6 +127,7 @@ func home(game: Variant) -> void:
 		game.open_tie_mentor, Color("#e3edda"), 15)
 
 
+## Функция `shop`: часть поведения модуля; подробнее см. реализацию ниже.
 func shop(game: Variant) -> void:
 	var view := content_frame(game)
 	var pixels: float = game.ui_pixel_scale()
@@ -150,6 +164,7 @@ func shop(game: Variant) -> void:
 		ui.button(list, "Помочь бесплатно", Rect2(4, y, width - 8, 46), game.rescue_pet, UI.MINT, 15)
 
 
+## Функция `shop_item`: часть поведения модуля; подробнее см. реализацию ниже.
 func shop_item(game: Variant, parent: Control, key: String, y: float, width: float) -> void:
 	var ui: Variant = game.ui
 	var item: Dictionary = game.GameState.SHOP[key]
@@ -175,6 +190,7 @@ func shop_item(game: Variant, parent: Control, key: String, y: float, width: flo
 	ui.button(card, action, Rect2(width - 119, 17, 105, 44), callback, UI.MINT, 14, equipped)
 
 
+## Функция `bank`: часть поведения модуля; подробнее см. реализацию ниже.
 func bank(game: Variant) -> void:
 	var host := mount(game, game.body, centered_panel_frame(game))
 	var ui: Variant = game.ui
@@ -199,6 +215,7 @@ func bank(game: Variant) -> void:
 				16, coins == 0 or coins > amount)
 
 
+## Функция `settings`: часть поведения модуля; подробнее см. реализацию ниже.
 func settings(game: Variant) -> void:
 	var host := mount(game, game.body, centered_panel_frame(game))
 	var ui: Variant = game.ui
@@ -221,6 +238,7 @@ func settings(game: Variant) -> void:
 		ui.button(list, "Лицензии", Rect2(5, 364, width - 10, 45), game._open_licenses, UI.TILE, 15)
 
 
+## Функция `scroll_content`: часть поведения модуля; подробнее см. реализацию ниже.
 func scroll_content(game: Variant, host: Control, margin: float, height: float) -> Control:
 	var ui: Variant = game.ui
 	var shell: Panel = ui.panel(host, Rect2(Vector2.ZERO, host.size), SHELL, EDGE, 17)

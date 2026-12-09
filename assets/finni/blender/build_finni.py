@@ -1,3 +1,4 @@
+# Модуль: Blender-сценарий сборки 3D-модели Finni, её рига, мимики и анимационных данных.
 """Build the editable mascot and its runtime export with Blender 5.3."""
 import json
 import math
@@ -30,11 +31,13 @@ YELLOW = (1.0, 0.56, 0.004, 1)
 MOUTH = (0.032, 0.012, 0.009, 1)
 FLASH = (1.0, 0.98, 0.92, 1)
 
+# Функция load source: описывает отдельный шаг генерации или проверки ресурса.
 def load_source():
     data = (ASSET / 'source/finni_original.glb').read_bytes()
     size = struct.unpack_from('<I', data, 12)[0]
     doc = json.loads(data[20:20 + size])
     binary = memoryview(data)[28 + size:]
+# Функция read: описывает отдельный шаг генерации или проверки ресурса.
     def read(index, code):
         a = doc['accessors'][index]
         v = doc['bufferViews'][a['bufferView']]
@@ -55,11 +58,13 @@ def load_source():
 
 source = load_source()
 
+# Функция activate: описывает отдельный шаг генерации или проверки ресурса.
 def activate(obj):
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
+# Функция shell: описывает отдельный шаг генерации или проверки ресурса.
 def shell(name, vertices, faces):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
@@ -68,10 +73,12 @@ def shell(name, vertices, faces):
     scene.collection.objects.link(obj)
     return obj
 
+# Функция original: описывает отдельный шаг генерации или проверки ресурса.
 def original(name, transform):
     points, faces = source[name]
     return shell(name, [transform(Vector(co)) for co in points], faces)
 
+# Функция oval: описывает отдельный шаг генерации или проверки ресурса.
 def oval(name, center, axes, tilt=0.0, segments=32, rings=18):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings)
     obj = bpy.context.object
@@ -81,6 +88,7 @@ def oval(name, center, axes, tilt=0.0, segments=32, rings=18):
         vert.co = Vector(center) + turn @ Vector([vert.co[i] * axes[i] for i in range(3)])
     return obj
 
+# Функция meld: описывает отдельный шаг генерации или проверки ресурса.
 def meld(name, objects, voxel, ratio):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
@@ -101,13 +109,16 @@ def meld(name, objects, voxel, ratio):
     bpy.ops.object.modifier_apply(modifier=reduction.name)
     return obj
 
+# Функция smoothstep: описывает отдельный шаг генерации или проверки ресурса.
 def smoothstep(lo, hi, x):
     t = max(0.0, min(1.0, (x - lo) / (hi - lo)))
     return t * t * (3.0 - 2.0 * t)
 
+# Функция rigid: описывает отдельный шаг генерации или проверки ресурса.
 def rigid(name):
     return lambda _: {name: 1.0}
 
+# Функция chain: описывает отдельный шаг генерации или проверки ресурса.
 def chain(links, x):
     for (a, start), (b, end) in zip(links, links[1:]):
         if x <= end:
@@ -123,6 +134,7 @@ activate(rig)
 bpy.ops.object.mode_set(mode='EDIT')
 definitions = {}
 
+# Функция bone: описывает отдельный шаг генерации или проверки ресурса.
 def bone(name, head, tail, parent=None, deform=True):
     b = rig_data.edit_bones.new(name)
     b.head, b.tail, b.use_deform = head, tail, deform
@@ -149,8 +161,10 @@ crest = [
 for i,(h,t) in enumerate(crest,1):
     bone(f'Crest_{i:02}',h,t,'Head')
 for side, sign in [('L',-1),('R',1)]:
+# Функция coord: описывает отдельный шаг генерации или проверки ресурса.
     def coord(x,y,z):
         return (x * sign,y,z)
+# Функция sided: описывает отдельный шаг генерации или проверки ресурса.
     def sided(n,*args,**kw):
         return bone(n.format(side=side),*args,**kw)
     shoulder=coord(.67,0,1.66)
@@ -183,6 +197,7 @@ bone('Tail_03',(.77,.47,.69),(1.10,.49,.53),'Tail_02')
 bpy.ops.object.mode_set(mode='OBJECT')
 
 pieces = []
+# Функция piece: описывает отдельный шаг генерации или проверки ресурса.
 def piece(obj, color, weights, face=False, tag=None):
     pieces.append((obj,color,weights,face,tag or obj.name))
 
@@ -197,6 +212,7 @@ for i,(x,z,rx,rz,tilt) in enumerate([(.49,3.28,.178,.45,.80),(.66,3.09,.173,.46,
                                        (.73,2.91,.143,.35,1.80)],1):
     head_parts.append(oval(f'Crest_{i}', (x,.00,z), (rx,.213,rz), tilt))
 head = meld('Head and plumage',head_parts,.030,.25)
+# Функция head skin: описывает отдельный шаг генерации или проверки ресурса.
 def head_skin(v):
     crest_weight = smoothstep(.18,.70,v.x) * smoothstep(2.72,3.05,v.z)
     crest_weight = max(crest_weight, smoothstep(3.02,3.48,v.z) * smoothstep(.16,.47,v.x))
@@ -221,6 +237,7 @@ for side, sign in [('L',-1),('R',1)]:
         .027,.33)
     for v in foot.data.vertices:
         v.co.z=max(.016, v.co.z)
+# Функция foot skin: описывает отдельный шаг генерации или проверки ресурса.
     def foot_skin(v,s=side):
         if v.z >= .20:
             return chain([(f'Foot_{s}',.20),(f'Shin_{s}',.38),(f'Thigh_{s}',.70)],v.z)
@@ -247,10 +264,12 @@ piece(tail,GRAY,lambda v: chain([('Tail_01',.37),('Tail_02',.67),('Tail_03',1.02
 
 # A superellipse gives the beak a rounded diamond in front view. The closed
 # upper and lower shells share their seam, so neither reveals a missing back.
+# Функция signpow: описывает отдельный шаг генерации или проверки ресурса.
 def signpow(value, exp):
     return math.copysign(abs(value)**exp,value)
 
 beak_z = 2.047
+# Функция create bill: описывает отдельный шаг генерации или проверки ресурса.
 def create_bill(name, upper):
     steps, rings = 48, 18
     coords = []
@@ -272,12 +291,14 @@ def create_bill(name, upper):
 
 piece(create_bill('Upper bill',True),YELLOW,rigid('Beak_Upper'),True,'upper')
 piece(create_bill('Lower bill',False),YELLOW,rigid('Beak_Lower'),True,'lower')
+# Функция bill front: описывает отдельный шаг генерации или проверки ресурса.
 def bill_front(x,z):
     upper=z >= beak_z
     radius = math.sqrt(max(.001,1-((z-beak_z)/(.246 if upper else .223))**2))
     c = min(.999, (abs(x)/(.301*radius**1.6))**(1/.85))
     return -.605-.241*(math.sqrt(1-c*c)**.60)*radius**.66
 
+# Функция mouth patch: описывает отдельный шаг генерации или проверки ресурса.
 def mouth_patch():
     coords=[(0,bill_front(0,2.026)-.013,2.026)]
     count=64
@@ -293,6 +314,7 @@ def mouth_patch():
     return shell('Smile inset',coords,faces)
 piece(mouth_patch(),MOUTH,lambda v: chain([('Beak_Lower',2.005),('Beak_Upper',2.057)],v.z),True,'mouth')
 
+# Функция material: описывает отдельный шаг генерации или проверки ресурса.
 def material(name,roughness):
     mat = bpy.data.materials.new(name)
     mat.diffuse_color=(.7,.55,.38,1)
@@ -305,6 +327,7 @@ def material(name,roughness):
     tree.links.new(color.outputs['Color'],shader.inputs['Base Color'])
     return mat
 
+# Функция merge: описывает отдельный шаг генерации или проверки ресурса.
 def merge(is_face):
     coords,faces,colors,tags = [],[],[],[]
     assignments=defaultdict(list)
@@ -372,6 +395,7 @@ morphs = {
     'viseme_REST': {'seal':.28},
 }
 
+# Функция reshape: описывает отдельный шаг генерации или проверки ресурса.
 def reshape(v,tag,m):
     x,y,z=v
     if tag.startswith(('eye_', 'pupil_', 'shine_', 'lowerlid_', 'upperlid_')):
@@ -416,6 +440,7 @@ for name,m in morphs.items():
         dest.co=reshape(v,tag,m)
     assert any((d.co-v).length > .002 for d,v in zip(key.data,face_coords)),name
 
+# Функция custom shape: описывает отдельный шаг генерации или проверки ресурса.
 def custom_shape(name, size):
     obj=bpy.data.objects.new(name,bpy.data.meshes.new(name))
     vertices=[(math.cos(i*math.tau/20)*size,0,math.sin(i*math.tau/20)*size) for i in range(20)]
@@ -423,6 +448,7 @@ def custom_shape(name, size):
     obj.use_fake_user=True
     return obj
 
+# Функция setup controls: описывает отдельный шаг генерации или проверки ресурса.
 def setup_controls():
     collections={n:rig_data.collections.new(n) for n in ['Body','Face','Left','Right','IK and gaze']}
     ring=custom_shape('Finni control ring',.7)
@@ -510,4 +536,3 @@ make_studio(scene)
 bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'finni_rigged.blend'),compress=True)
 if '--render' in sys.argv:
     render_studio(scene, HERE)
-

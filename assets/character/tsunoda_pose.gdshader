@@ -1,3 +1,4 @@
+## Шейдер: Шейдер позы и визуального контраста персонажа на сцене.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon, cull_back;
 

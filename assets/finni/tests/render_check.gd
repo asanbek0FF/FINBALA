@@ -1,13 +1,18 @@
 extends SceneTree
+## Модуль: Проверка рендеринга и корректности сценовых ресурсов Finni.
 
+## Константа `DEMO`: часть поведения модуля; подробнее см. реализацию ниже.
 const DEMO = preload("res://assets/finni/demo/FinniDemo.tscn")
+## Константа `GREETING`: часть поведения модуля; подробнее см. реализацию ниже.
 const GREETING = preload("res://assets/finni/demo/finni_greeting.wav")
 
 
+## Функция `_initialize`: часть поведения модуля; подробнее см. реализацию ниже.
 func _initialize() -> void:
 	run.call_deferred()
 
 
+## Функция `run`: часть поведения модуля; подробнее см. реализацию ниже.
 func run() -> void:
 	if DisplayServer.get_name() == "headless":
 		push_error("Render check requires a real display driver")
@@ -98,4 +103,3 @@ func run() -> void:
 		return
 	print("FINNI RENDER PASS, changed pixel samples ", response)
 	quit()
-

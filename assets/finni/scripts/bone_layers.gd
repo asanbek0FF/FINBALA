@@ -1,11 +1,17 @@
 extends SkeletonModifier3D
+## Модуль: Настройка слоёв костей и безопасные операции со скелетом модели.
 
+## Состояние `actor`: часть поведения модуля; подробнее см. реализацию ниже.
 var actor: Node3D
+## Состояние `skeleton`: часть поведения модуля; подробнее см. реализацию ниже.
 var skeleton: Skeleton3D
+## Состояние `indices`: часть поведения модуля; подробнее см. реализацию ниже.
 var indices: Dictionary = {}
+## Состояние `axes`: часть поведения модуля; подробнее см. реализацию ниже.
 var axes: Dictionary = {}
 
 
+## Функция `configure`: часть поведения модуля; подробнее см. реализацию ниже.
 func configure(owner_node: Node3D, armature: Skeleton3D) -> void:
 	actor = owner_node
 	skeleton = armature
@@ -15,6 +21,7 @@ func configure(owner_node: Node3D, armature: Skeleton3D) -> void:
 		axes[key] = skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse()
 
 
+## Функция `_rotate`: часть поведения модуля; подробнее см. реализацию ниже.
 func _rotate(name: StringName, euler: Vector3) -> void:
 	if euler.length_squared() < 0.00000001:
 		return
@@ -24,6 +31,7 @@ func _rotate(name: StringName, euler: Vector3) -> void:
 	skeleton.set_bone_pose_rotation(index, (skeleton.get_bone_pose_rotation(index) * local).normalized())
 
 
+## Функция `_process_modification`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process_modification() -> void:
 	if not is_instance_valid(actor):
 		return
@@ -65,4 +73,3 @@ func _process_modification() -> void:
 	for i in range(1, 4):
 		_rotate(StringName("Crest_%02d" % i), Vector3(p.crest * (.67 + i * .16) * motion, 0, -p.tail * .24 * i))
 		_rotate(StringName("Tail_%02d" % i), Vector3(p.tail * (.24 + i * .09) * motion, p.sway * -.026 * i * motion, 0))
-

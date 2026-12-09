@@ -1,3 +1,4 @@
+# Модуль: Экспорт данных Facial Blend Shapes из Blender в формат проекта Godot.
 """Write evaluated Blender shape-key actions to glTF weight channels.
 
 Blender 5.3's NLA exporter can sample muted shape-key strips as all zero,
@@ -10,6 +11,7 @@ from array import array
 from pathlib import Path
 
 
+# Функция append floats: описывает отдельный шаг генерации или проверки ресурса.
 def _append_floats(doc, data, values, bounds=False):
     assert len(data) % 4 == 0
     encoded = array('f', values)
@@ -23,6 +25,7 @@ def _append_floats(doc, data, values, bounds=False):
     return len(doc['accessors'])-1
 
 
+# Функция patch facial curves: описывает отдельный шаг генерации или проверки ресурса.
 def patch_facial_curves(glb_path, face, fps, manifest):
     shape_keys = face.data.shape_keys
     raw = glb_path.read_bytes()
@@ -88,4 +91,3 @@ if __name__ == '__main__':
     patch_facial_curves(folder/'models/finni_rigged.glb',bpy.data.objects['Face'],bpy.context.scene.render.fps,manifest)
     manifest_path.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     print('Baked facial curves:',sum(bool(clip['morphs']) for clip in manifest.values()))
-

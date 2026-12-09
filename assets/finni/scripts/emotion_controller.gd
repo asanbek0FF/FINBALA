@@ -1,6 +1,8 @@
 extends Node
+## Модуль: Управление эмоциональными состояниями и соответствующими анимациями.
 
 # Face weights, chest lean, head pitch and roll, wing lift, gaze, tempo and blink interval.
+## Константа `PROFILES`: часть поведения модуля; подробнее см. реализацию ниже.
 const PROFILES := {
 	&"neutral": [{}, 0.0, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 1.0, 3.6],
 	&"happy": [{&"smile": .84, &"cheek_raise": .34}, -.07, Vector2(-.10, .05), Vector2(.15, .20), Vector2(0, .07), 1.12, 3.1],
@@ -18,17 +20,27 @@ const PROFILES := {
 	&"embarrassed": [{&"smile_left": .49, &"squint_right": .47, &"cheek_raise": .39}, .13, Vector2(.21, .12), Vector2(.05, .13), Vector2(-.34, -.30), .91, 2.51],
 }
 
+## Состояние `current`: часть поведения модуля; подробнее см. реализацию ниже.
 var current: StringName = &"neutral"
+## Состояние `intensity`: часть поведения модуля; подробнее см. реализацию ниже.
 var intensity := 0.0
+## Состояние `face`: часть поведения модуля; подробнее см. реализацию ниже.
 var face: Dictionary = {}
+## Состояние `chest`: часть поведения модуля; подробнее см. реализацию ниже.
 var chest := 0.0
+## Состояние `head`: часть поведения модуля; подробнее см. реализацию ниже.
 var head := Vector2.ZERO
+## Состояние `wings`: часть поведения модуля; подробнее см. реализацию ниже.
 var wings := Vector2.ZERO
+## Состояние `gaze`: часть поведения модуля; подробнее см. реализацию ниже.
 var gaze := Vector2.ZERO
+## Состояние `tempo`: часть поведения модуля; подробнее см. реализацию ниже.
 var tempo := 1.0
+## Состояние `blink_interval`: часть поведения модуля; подробнее см. реализацию ниже.
 var blink_interval := 3.6
 
 
+## Функция `select`: часть поведения модуля; подробнее см. реализацию ниже.
 func select(name: StringName, power: float) -> bool:
 	var key := StringName(String(name).to_lower())
 	if not PROFILES.has(key):
@@ -38,6 +50,7 @@ func select(name: StringName, power: float) -> bool:
 	return true
 
 
+## Функция `advance`: часть поведения модуля; подробнее см. реализацию ниже.
 func advance(delta: float) -> void:
 	var k := 1.0 - exp(-delta * 8.0)
 	var profile: Array = PROFILES[current]
@@ -60,7 +73,7 @@ func advance(delta: float) -> void:
 	blink_interval = lerpf(blink_interval, lerpf(3.6, float(profile[6]), intensity), k)
 
 
+## Функция `reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset() -> void:
 	select(&"neutral", 0)
 	advance(5.0)
-

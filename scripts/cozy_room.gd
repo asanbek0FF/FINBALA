@@ -1,5 +1,7 @@
 extends RefCounted
+## Модуль: Сцена уютной комнаты: размещение предметов и управление состоянием комнатного интерфейса.
 
+## Функция `build`: часть поведения модуля; подробнее см. реализацию ниже.
 func build(game: Variant) -> void:
 	game.make_stage("bedroom")
 	if game.resting:
@@ -30,6 +32,7 @@ func build(game: Variant) -> void:
 		_lesson_button(game)
 
 
+## Функция `add_shop_hotspot`: часть поведения модуля; подробнее см. реализацию ниже.
 func add_shop_hotspot(game: Variant) -> void:
 	var props := [
 		["wardrobe", 197.0, "Открыть шкаф", "jacket", Color("#6b568a")],
@@ -40,15 +43,18 @@ func add_shop_hotspot(game: Variant) -> void:
 	_hotspot(game, prop[0], prop[1], prop[2], prop[3], prop[4], _inspect_shop_prop.bind(game))
 
 
+## Функция `add_study_hotspot`: часть поведения модуля; подробнее см. реализацию ниже.
 func add_study_hotspot(game: Variant) -> void:
 	_hotspot(game, "book", 135.0, "Тетрадь", "book", Color("#3c695a"), game.open_tie_mentor)
 
 
+## Функция `_inspect_shop_prop`: часть поведения модуля; подробнее см. реализацию ниже.
 func _inspect_shop_prop(game: Variant) -> void:
 	game.sound("wardrobe" if game.shop_tab == 0 else "room_open")
 	game.stage.show_prop()
 
 
+## Функция `_safe_frame`: часть поведения модуля; подробнее см. реализацию ниже.
 func _safe_frame(game: Variant) -> Rect2:
 	var frame: Variant = game.get("safe_frame")
 	if frame is Rect2 and frame.has_area():
@@ -56,11 +62,13 @@ func _safe_frame(game: Variant) -> Rect2:
 	return Rect2(0, 0, 1440, 900)
 
 
+## Функция `_unlink_projection`: часть поведения модуля; подробнее см. реализацию ниже.
 func _unlink_projection(stage: Node, receiver: Callable) -> void:
 	if is_instance_valid(stage) and stage.projection_changed.is_connected(receiver):
 		stage.projection_changed.disconnect(receiver)
 
 
+## Функция `_position_sleep_note`: часть поведения модуля; подробнее см. реализацию ниже.
 func _position_sleep_note(game: Variant, note: Panel) -> void:
 	var area: Rect2 = game.stage.prop_bounds("bed")
 	var safe := _safe_frame(game).grow(-12)
@@ -68,11 +76,13 @@ func _position_sleep_note(game: Variant, note: Panel) -> void:
 	note.position = (center - note.size * 0.5).clamp(safe.position, safe.end - note.size)
 
 
+## Функция `_floor_input`: часть поведения модуля; подробнее см. реализацию ниже.
 func _floor_input(event: InputEvent, floor: Control, stage: Control) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		stage.walk_to_floor(floor.position + event.position)
 
 
+## Функция `_hotspot`: часть поведения модуля; подробнее см. реализацию ниже.
 func _hotspot(game: Variant, prop: String, title_width: float, title: String,
 		icon_name: String, accent: Color, action: Callable, bedroom_index := -1) -> void:
 	var target := RoomPropTarget.new()
@@ -104,11 +114,13 @@ func _hotspot(game: Variant, prop: String, title_width: float, title: String,
 	game.stage.projection_changed.connect(target.refresh)
 
 
+## Функция `_reset_chip`: часть поведения модуля; подробнее см. реализацию ниже.
 func _reset_chip(target: Button, chip: Panel, style: StyleBoxFlat) -> void:
 	if not target.has_focus():
 		chip.add_theme_stylebox_override("panel", style)
 
 
+## Функция `_pet_target`: часть поведения модуля; подробнее см. реализацию ниже.
 func _pet_target(game: Variant) -> void:
 	var pet := RoomPetTarget.new()
 	pet.flat = true
@@ -124,16 +136,19 @@ func _pet_target(game: Variant) -> void:
 	pet.pressed.connect(_greet_if_clicked.bind(game, pet))
 
 
+## Функция `_greet_if_clicked`: часть поведения модуля; подробнее см. реализацию ниже.
 func _greet_if_clicked(game: Variant, target: RoomPetTarget) -> void:
 	if not target.dragged:
 		game.greet()
 
 
+## Функция `_lesson_button`: часть поведения модуля; подробнее см. реализацию ниже.
 func _lesson_button(game: Variant) -> void:
 	var action: Array = game.next_home_action()
 	game.ui.button(game.body, action[0], Rect2(1157, 808, 239, 64), action[1], game.UI.GREEN, 22)
 
 
+## Вложенный тип `RoomPropTarget`: часть поведения модуля; подробнее см. реализацию ниже.
 class RoomPropTarget extends Button:
 	var stage: Control
 	var game: Variant
@@ -145,6 +160,7 @@ class RoomPropTarget extends Button:
 	var caption: Label
 	var symbol: Control
 
+	## Функция `refresh`: обработка отдельного шага логики модуля.
 	func refresh() -> void:
 		if not is_instance_valid(stage):
 			return
@@ -190,10 +206,12 @@ class RoomPropTarget extends Button:
 		caption.position = Vector2(glyph + 14.0, 0)
 		caption.size = Vector2(width - caption.position.x - 5.0, tap)
 
+	## Функция `_has_point`: обработка отдельного шага логики модуля.
 	func _has_point(point: Vector2) -> bool:
 		return prop_area.has_point(point) or (is_instance_valid(chip) and chip.get_rect().has_point(point))
 
 
+## Вложенный тип `RoomPetTarget`: часть поведения модуля; подробнее см. реализацию ниже.
 class RoomPetTarget extends Button:
 	signal turned(radians: float)
 
@@ -201,10 +219,12 @@ class RoomPetTarget extends Button:
 	var tracking := false
 	var distance := 0.0
 
+	## Функция `track`: обработка отдельного шага логики модуля.
 	func track(bounds: Rect2) -> void:
 		position = bounds.position
 		size = bounds.size
 
+	## Функция `_gui_input`: обработка отдельного шага логики модуля.
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			tracking = event.pressed

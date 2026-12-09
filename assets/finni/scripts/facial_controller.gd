@@ -1,34 +1,47 @@
 extends Node
+## Модуль: Управление мимикой и морфами лица персонажа Finni.
 
+## Константа `CLOSURE`: часть поведения модуля; подробнее см. реализацию ниже.
 const CLOSURE := {
 	&"blink_left": Vector2(1, 0), &"blink_right": Vector2(0, 1), &"blink_both": Vector2.ONE,
 	&"wink_left": Vector2(1, 0), &"wink_right": Vector2(0, 1),
 	&"squint_left": Vector2(.44, 0), &"squint_right": Vector2(0, .44),
 	&"sleepy": Vector2(.66, .66), &"eyes_wide": Vector2(-.24, -.24),
 }
+## Константа `EXPRESSION_LIDS`: часть поведения модуля; подробнее см. реализацию ниже.
 const EXPRESSION_LIDS := {
 	&"angry": Vector2(.40, .40), &"sad": Vector2(.21, .21), &"confused": Vector2(.32, -.10),
 	&"surprised": Vector2(-.20, -.20), &"scared": Vector2(-.18, -.18), &"excited": Vector2(-.14, -.14),
 	&"laugh": Vector2(.55, .55), &"cheek_raise": Vector2(.11, .11),
 }
+## Константа `JAW`: часть поведения модуля; подробнее см. реализацию ниже.
 const JAW: Array[StringName] = [&"mouth_open", &"mouth_closed", &"laugh", &"surprised", &"scared", &"excited",
 	&"viseme_A", &"viseme_E", &"viseme_I", &"viseme_O", &"viseme_U", &"viseme_MBP", &"viseme_FV", &"viseme_L", &"viseme_REST"]
 
+## Состояние `mesh`: часть поведения модуля; подробнее см. реализацию ниже.
 var mesh: MeshInstance3D
+## Состояние `indices`: часть поведения модуля; подробнее см. реализацию ниже.
 var indices: Dictionary = {}
+## Состояние `requested`: часть поведения модуля; подробнее см. реализацию ниже.
 var requested: Dictionary = {}
+## Состояние `mixed`: часть поведения модуля; подробнее см. реализацию ниже.
 var mixed: Dictionary = {}
+## Состояние `mouth`: часть поведения модуля; подробнее см. реализацию ниже.
 var mouth := 0.0
+## Состояние `left_closed`: часть поведения модуля; подробнее см. реализацию ниже.
 var left_closed := 0.0
+## Состояние `right_closed`: часть поведения модуля; подробнее см. реализацию ниже.
 var right_closed := 0.0
 
 
+## Функция `configure`: часть поведения модуля; подробнее см. реализацию ниже.
 func configure(face_mesh: MeshInstance3D) -> void:
 	mesh = face_mesh
 	for i in mesh.get_blend_shape_count():
 		indices[mesh.mesh.get_blend_shape_name(i)] = i
 
 
+## Функция `set_expression`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_expression(name: StringName, amount: float) -> bool:
 	if not indices.has(name):
 		return false
@@ -36,11 +49,13 @@ func set_expression(name: StringName, amount: float) -> bool:
 	return true
 
 
+## Функция `clear_imported_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func clear_imported_pose() -> void:
 	for i in mesh.get_blend_shape_count():
 		mesh.set_blend_shape_value(i, 0.0)
 
 
+## Функция `compose`: часть поведения модуля; подробнее см. реализацию ниже.
 func compose(delta: float, emotion: Dictionary, blink_amount: Vector2, speech: Dictionary) -> void:
 	var weights: Dictionary = {}
 	var k := 1.0 - exp(-delta * 13.0)
@@ -97,9 +112,9 @@ func compose(delta: float, emotion: Dictionary, blink_amount: Vector2, speech: D
 		mesh.set_blend_shape_value(indices[shape], clampf(float(weights.get(shape, 0)), 0.0, 1.0))
 
 
+## Функция `reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset() -> void:
 	requested.clear()
 	mixed.clear()
 	mouth = 0.0
 	clear_imported_pose()
-

@@ -1,3 +1,4 @@
+# Модуль: Определение и генерация клипов анимации для модели Finni.
 """Authored pose beats in seconds and Blender world-axis degrees."""
 from math import pi, sqrt
 from mathutils import Euler, Vector
@@ -5,16 +6,20 @@ from mathutils import Euler, Vector
 CLIPS = {}
 BEATS = {}
 
+# Функция beat: описывает отдельный шаг генерации или проверки ресурса.
 def beat(**values):
     return values
 
+# Функция add: описывает отдельный шаг генерации или проверки ресурса.
 def add(name, duration, beats, loop=False, layer='body'):
     CLIPS[name]={'duration':duration,'loop':loop,'layer':layer}
     BEATS[name]=beats
 
+# Функция loop: описывает отдельный шаг генерации или проверки ресурса.
 def loop(name,duration,a,b,c,d,layer='body'):
     add(name,duration,[(0,a),(.25,b),(.5,c),(.75,d),(1,a)],True,layer)
 
+# Функция gesture: описывает отдельный шаг генерации или проверки ресурса.
 def gesture(name,duration,a,b,c=None,d=None,layer='gesture'):
     marks=[(0,{}),(.17,a),(.38,b)]
     if c is not None:
@@ -125,6 +130,7 @@ gesture('frustrated',1.54,beat(chest=10,head=(12,0,0)),
 
 for suffix,primary in [('',1),('_left',0)]:
     for label,dur,angles in [('wave_hello',1.70,(87,64,93)),('wave_goodbye',2.12,(76,51,80))]:
+# Функция one: описывает отдельный шаг генерации или проверки ресурса.
         def one(value):
             return (value,6) if primary==0 else (6,value)
         gesture(label+suffix,dur,beat(wing=one(17),head=(3,0,0)),
@@ -200,25 +206,31 @@ gesture('yawn',2.0,beat(head=(4,0,0),face={'sleepy':.65}),beat(head=(-16,0,0),wi
         face={'mouth_open':.93,'squint_left':.63,'squint_right':.63}),
         beat(head=(-10,0,0),wing=(22,18),face={'mouth_open':.77,'sleepy':.59}))
 
+# Функция author actions: описывает отдельный шаг генерации или проверки ресурса.
 def author_actions(rig, face, scene):
     keys=face.data.shape_keys
     rotations={b.name:b.bone.matrix_local.to_quaternion() for b in rig.pose.bones if b.bone.use_deform}
+# Функция rotate: описывает отдельный шаг генерации или проверки ресурса.
     def rotate(name,x=0,y=0,z=0):
         rest=rotations[name]
         world=Euler(tuple(a*pi/180 for a in (x,y,z)),'XYZ').to_quaternion()
         rig.pose.bones[name].rotation_quaternion=rest.inverted() @ world @ rest
+# Функция local scale: описывает отдельный шаг генерации или проверки ресурса.
     def local_scale(name,scale):
         rest=rotations[name]
         local=rest.inverted() @ Vector(scale)
         rig.pose.bones[name].scale=tuple(abs(x) for x in local)
+# Функция ground foot: описывает отдельный шаг генерации или проверки ресурса.
     def ground_foot(side):
         thigh, shin, foot = (rig.pose.bones[f'{name}_{side}'] for name in ('Thigh','Shin','Foot'))
 
+# Функция armature pose: описывает отдельный шаг генерации или проверки ресурса.
         def armature_pose(p):
             if p.parent is None:
                 return p.bone.matrix_local @ p.matrix_basis
             return armature_pose(p.parent) @ p.parent.bone.matrix_local.inverted() @ p.bone.matrix_local @ p.matrix_basis
 
+# Функция attach: описывает отдельный шаг генерации или проверки ресурса.
         def attach(p, parent_pose):
             return parent_pose @ p.parent.bone.matrix_local.inverted() @ p.bone.matrix_local
 
@@ -256,6 +268,7 @@ def author_actions(rig, face, scene):
         foot_base=attach(foot,armature_pose(shin))
         foot.rotation_quaternion=foot_base.to_quaternion().inverted() @ heading @ rotations[foot.name]
 
+# Функция pose: описывает отдельный шаг генерации или проверки ресурса.
     def pose(v,frame,active_shapes):
         for name in rotations:
             p=rig.pose.bones[name]
@@ -309,6 +322,7 @@ def author_actions(rig, face, scene):
             key=keys.key_blocks[name]
             key.value=v.get('face',{}).get(name,0.0)
             key.keyframe_insert('value',frame=frame,group=name)
+# Функция stash: описывает отдельный шаг генерации или проверки ресурса.
     def stash(owner,name,action):
         slot=owner.animation_data.action_slot
         owner.animation_data.action=None
@@ -342,7 +356,7 @@ def author_actions(rig, face, scene):
     scene.frame_end=150
     scene.frame_set(0)
 
+# Функция bpy action: описывает отдельный шаг генерации или проверки ресурса.
 def bpy_action(name):
     import bpy
     return bpy.data.actions.new(name)
-

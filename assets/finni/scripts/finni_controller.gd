@@ -1,19 +1,33 @@
+## Модуль: Главный контроллер персонажа Finni: объединяет анимацию, эмоции, взгляд и речь.
 class_name FinniCharacter
 extends Node3D
 
+## Сигнал `animation_started`: часть поведения модуля; подробнее см. реализацию ниже.
 signal animation_started(clip: StringName)
+## Сигнал `animation_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 signal animation_finished(clip: StringName)
+## Сигнал `emotion_changed`: часть поведения модуля; подробнее см. реализацию ниже.
 signal emotion_changed(emotion: StringName, intensity: float)
+## Сигнал `speech_started`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_started(text: String)
+## Сигнал `speech_finished`: часть поведения модуля; подробнее см. реализацию ниже.
 signal speech_finished
 
+## Константа `AnimationController`: часть поведения модуля; подробнее см. реализацию ниже.
 const AnimationController = preload("res://assets/finni/scripts/animation_controller.gd")
+## Константа `FacialController`: часть поведения модуля; подробнее см. реализацию ниже.
 const FacialController = preload("res://assets/finni/scripts/facial_controller.gd")
+## Константа `EmotionController`: часть поведения модуля; подробнее см. реализацию ниже.
 const EmotionController = preload("res://assets/finni/scripts/emotion_controller.gd")
+## Константа `LookAtController`: часть поведения модуля; подробнее см. реализацию ниже.
 const LookAtController = preload("res://assets/finni/scripts/look_at_controller.gd")
+## Константа `ProceduralController`: часть поведения модуля; подробнее см. реализацию ниже.
 const ProceduralController = preload("res://assets/finni/scripts/procedural_animation.gd")
+## Константа `LipSyncController`: часть поведения модуля; подробнее см. реализацию ниже.
 const LipSyncController = preload("res://assets/finni/scripts/lip_sync_controller.gd")
+## Константа `InteractionController`: часть поведения модуля; подробнее см. реализацию ниже.
 const InteractionController = preload("res://assets/finni/scripts/interaction_controller.gd")
+## Константа `BoneLayers`: часть поведения модуля; подробнее см. реализацию ниже.
 const BoneLayers = preload("res://assets/finni/scripts/bone_layers.gd")
 
 @export_enum("Low", "Medium", "High") var animation_quality := 2
@@ -29,16 +43,25 @@ const BoneLayers = preload("res://assets/finni/scripts/bone_layers.gd")
 @onready var interaction: InteractionController = $InteractionController
 @onready var render_visibility: VisibleOnScreenNotifier3D = $Visibility
 
+## Состояние `skeleton`: часть поведения модуля; подробнее см. реализацию ниже.
 var skeleton: Skeleton3D
+## Состояние `wing_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 var wing_pose: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Состояние `wing_tip`: часть поведения модуля; подробнее см. реализацию ниже.
 var wing_tip: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Состояние `_wing_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var _wing_target: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Состояние `_tip_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var _tip_target: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Состояние `_bone_layers`: часть поведения модуля; подробнее см. реализацию ниже.
 var _bone_layers: SkeletonModifier3D
+## Состояние `_mouth_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var _mouth_target := 0.0
+## Состояние `_quality_accumulator`: часть поведения модуля; подробнее см. реализацию ниже.
 var _quality_accumulator := 0.0
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	var imported_player := $Model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	skeleton = $Model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -66,6 +89,7 @@ func _ready() -> void:
 	reset_pose()
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	var on_screen := is_visible_in_tree() and (DisplayServer.get_name() == "headless" or render_visibility.is_on_screen())
 	var paused := pause_offscreen and not on_screen
@@ -84,6 +108,7 @@ func _process(delta: float) -> void:
 	advance_animation(step)
 
 
+## Функция `advance_animation`: часть поведения модуля; подробнее см. реализацию ниже.
 func advance_animation(delta: float) -> void:
 	procedural.quality = animation_quality as ProceduralController.Quality
 	emotions.advance(delta)
@@ -102,11 +127,13 @@ func advance_animation(delta: float) -> void:
 		interaction.tick(delta)
 
 
+## Функция `play_animation`: часть поведения модуля; подробнее см. реализацию ниже.
 func play_animation(clip: StringName) -> bool:
 	interaction.register_activity()
 	return animations.play(clip)
 
 
+## Функция `get_animation_names`: часть поведения модуля; подробнее см. реализацию ниже.
 func get_animation_names() -> PackedStringArray:
 	var names := PackedStringArray()
 	for clip in animations.clips():
@@ -115,19 +142,23 @@ func get_animation_names() -> PackedStringArray:
 	return names
 
 
+## Функция `jump`: часть поведения модуля; подробнее см. реализацию ниже.
 func jump() -> void:
 	interaction.register_activity()
 	animations.play_jump()
 
 
+## Функция `set_locomotion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_locomotion(amount: float) -> void:
 	animations.set_locomotion(amount)
 
 
+## Функция `set_animation_speed`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_animation_speed(multiplier: float) -> void:
 	animations.set_speed(multiplier)
 
 
+## Функция `set_emotion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_emotion(emotion: StringName, intensity: float = 1.0) -> bool:
 	if not emotions.select(emotion, intensity):
 		return false
@@ -135,6 +166,7 @@ func set_emotion(emotion: StringName, intensity: float = 1.0) -> bool:
 	return true
 
 
+## Функция `get_emotions`: часть поведения модуля; подробнее см. реализацию ниже.
 func get_emotions() -> PackedStringArray:
 	var names := PackedStringArray()
 	for key in EmotionController.PROFILES:
@@ -142,30 +174,36 @@ func get_emotions() -> PackedStringArray:
 	return names
 
 
+## Функция `look_at_target`: часть поведения модуля; подробнее см. реализацию ниже.
 func look_at_target(target_position: Vector3) -> void:
 	gaze.world_target = target_position
 	gaze.world_enabled = true
 	gaze.target_node = null
 
 
+## Функция `look_at_object`: часть поведения модуля; подробнее см. реализацию ниже.
 func look_at_object(target: Node3D) -> void:
 	gaze.target_node = target
 	gaze.world_enabled = false
 
 
+## Функция `clear_look_target`: часть поведения модуля; подробнее см. реализацию ниже.
 func clear_look_target() -> void:
 	gaze.world_enabled = false
 	gaze.target_node = null
 
 
+## Функция `follow_cursor`: часть поведения модуля; подробнее см. реализацию ниже.
 func follow_cursor(enabled: bool) -> void:
 	gaze.cursor_enabled = enabled
 
 
+## Функция `follow_camera`: часть поведения модуля; подробнее см. реализацию ниже.
 func follow_camera(enabled: bool) -> void:
 	gaze.camera_enabled = enabled
 
 
+## Функция `set_eye_direction`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_eye_direction(side: StringName, direction: Vector2) -> bool:
 	var index := _side_index(side)
 	var bounded := direction.clamp(Vector2(-.30, -.23), Vector2(.30, .23))
@@ -176,10 +214,12 @@ func set_eye_direction(side: StringName, direction: Vector2) -> bool:
 	return index >= 0
 
 
+## Функция `blink`: часть поведения модуля; подробнее см. реализацию ниже.
 func blink(double_blink: bool = false) -> void:
 	procedural.trigger_blink(Vector2.ONE, 2 if double_blink else 1)
 
 
+## Функция `wink`: часть поведения модуля; подробнее см. реализацию ниже.
 func wink(side: StringName) -> bool:
 	var index := _side_index(side)
 	if index < 0:
@@ -188,6 +228,7 @@ func wink(side: StringName) -> bool:
 	return true
 
 
+## Функция `wave`: часть поведения модуля; подробнее см. реализацию ниже.
 func wave(side: StringName = &"right") -> bool:
 	var index := _side_index(side)
 	if index < 0:
@@ -195,19 +236,23 @@ func wave(side: StringName = &"right") -> bool:
 	return play_animation(&"wave_hello_left" if index == 0 else &"wave_hello")
 
 
+## Функция `speak`: часть поведения модуля; подробнее см. реализацию ниже.
 func speak(text: String, stream: AudioStream = null, cues: Array[Dictionary] = []) -> bool:
 	interaction.register_activity()
 	return lip_sync.speak(text, stream, cues)
 
 
+## Функция `set_mouth_open`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_mouth_open(amount: float) -> void:
 	_mouth_target = clampf(amount, 0.0, 1.0)
 
 
+## Функция `set_expression`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_expression(expression: StringName, amount: float) -> bool:
 	return face.set_expression(expression, amount)
 
 
+## Функция `set_wing_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_wing_pose(side: StringName, wing_rotation: Vector3) -> bool:
 	var index := _side_index(side)
 	if index < 0:
@@ -216,6 +261,7 @@ func set_wing_pose(side: StringName, wing_rotation: Vector3) -> bool:
 	return true
 
 
+## Функция `set_wing_tip`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_wing_tip(side: StringName, tip_rotation: Vector3) -> bool:
 	var index := _side_index(side)
 	if index < 0:
@@ -224,16 +270,19 @@ func set_wing_tip(side: StringName, tip_rotation: Vector3) -> bool:
 	return true
 
 
+## Функция `react_to_touch`: часть поведения модуля; подробнее см. реализацию ниже.
 func react_to_touch(petting: bool = false) -> void:
 	play_animation(&"pet_reaction" if petting else &"tap_reaction")
 	if petting:
 		set_emotion(&"happy", .5)
 
 
+## Функция `celebrate`: часть поведения модуля; подробнее см. реализацию ниже.
 func celebrate() -> void:
 	play_animation(&"celebration")
 
 
+## Функция `reset_pose`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset_pose() -> void:
 	animations.reset()
 	face.reset()
@@ -249,10 +298,12 @@ func reset_pose() -> void:
 	_tip_target = [Vector3.ZERO, Vector3.ZERO]
 
 
+## Функция `set_procedural_animation_enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_procedural_animation_enabled(enabled: bool) -> void:
 	procedural.enabled = enabled
 
 
+## Функция `_side_index`: часть поведения модуля; подробнее см. реализацию ниже.
 func _side_index(side: StringName) -> int:
 	match String(side).to_lower():
 		"left", "l": return 0
@@ -260,6 +311,6 @@ func _side_index(side: StringName) -> int:
 		_: return -1
 
 
+## Функция `_idle_reaction`: часть поведения модуля; подробнее см. реализацию ниже.
 func _idle_reaction() -> void:
 	play_animation(&"look_at_user" if fmod(procedural.phase, 3.0) > 1.5 else &"curious")
-

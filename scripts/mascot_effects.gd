@@ -1,18 +1,31 @@
 extends Control
+## Модуль: Визуальные и звуковые эффекты для реакций талисмана.
 
+## Константа `HEART`: часть поведения модуля; подробнее см. реализацию ниже.
 const HEART := preload("res://assets/effects/heart.png")
+## Константа `DIAMOND`: часть поведения модуля; подробнее см. реализацию ниже.
 const DIAMOND := preload("res://assets/effects/diamond.png")
+## Константа `STAR`: часть поведения модуля; подробнее см. реализацию ниже.
 const STAR := preload("res://assets/effects/star.png")
+## Константа `RING`: часть поведения модуля; подробнее см. реализацию ниже.
 const RING := preload("res://assets/effects/ring.png")
 
+## Константа `JADE`: часть поведения модуля; подробнее см. реализацию ниже.
 const JADE := Color("#278b45")
+## Константа `MINT`: часть поведения модуля; подробнее см. реализацию ниже.
 const MINT := Color("#83d653")
+## Константа `AMBER`: часть поведения модуля; подробнее см. реализацию ниже.
 const AMBER := Color("#efac39")
+## Константа `ROSE`: часть поведения модуля; подробнее см. реализацию ниже.
 const ROSE := Color("#e57697")
+## Константа `PERIWINKLE`: часть поведения модуля; подробнее см. реализацию ниже.
 const PERIWINKLE := Color("#847cf2")
+## Константа `BLUE`: часть поведения модуля; подробнее см. реализацию ниже.
 const BLUE := Color("#55aee0")
+## Константа `GLINT`: часть поведения модуля; подробнее см. реализацию ниже.
 const GLINT := Color("#fff2ab")
 
+## Константа `PALETTES`: часть поведения модуля; подробнее см. реализацию ниже.
 const PALETTES := {
 	"correct": [JADE, MINT, AMBER],
 	"reward": [AMBER, JADE, AMBER],
@@ -34,6 +47,7 @@ const PALETTES := {
 	"recover": [ROSE, MINT, BLUE],
 }
 
+## Константа `TEXTURES`: часть поведения модуля; подробнее см. реализацию ниже.
 const TEXTURES := {
 	"correct": [STAR, DIAMOND, STAR],
 	"reward": [DIAMOND, STAR, STAR],
@@ -55,15 +69,23 @@ const TEXTURES := {
 	"recover": [HEART, STAR, DIAMOND],
 }
 
+## Состояние `_reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 var _reduced_motion := false
+## Состояние `_origin`: часть поведения модуля; подробнее см. реализацию ниже.
 var _origin := Vector2.ZERO
+## Состояние `_elapsed`: часть поведения модуля; подробнее см. реализацию ниже.
 var _elapsed := 0.0
+## Состояние `_duration`: часть поведения модуля; подробнее см. реализацию ниже.
 var _duration := 0.0
+## Состояние `_color`: часть поведения модуля; подробнее см. реализацию ниже.
 var _color := JADE
+## Состояние `_kind`: часть поведения модуля; подробнее см. реализацию ниже.
 var _kind := "correct"
+## Состояние `_particles`: часть поведения модуля; подробнее см. реализацию ниже.
 var _particles: Array[Particle] = []
 
 
+## Вложенный тип `Particle`: часть поведения модуля; подробнее см. реализацию ниже.
 class Particle:
 	var texture: Texture2D
 	var color: Color
@@ -74,23 +96,27 @@ class Particle:
 	var delay: float
 
 
+## Функция `_ready`: часть поведения модуля; подробнее см. реализацию ниже.
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(not _particles.is_empty())
 
 
+## Функция `set_reduced_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 func set_reduced_motion(enabled: bool) -> void:
 	_reduced_motion = enabled
 	if enabled:
 		clear()
 
 
+## Функция `clear`: часть поведения модуля; подробнее см. реализацию ниже.
 func clear() -> void:
 	_particles.clear()
 	set_process(false)
 	queue_redraw()
 
 
+## Функция `burst`: часть поведения модуля; подробнее см. реализацию ниже.
 func burst(kind: String, origin: Vector2) -> void:
 	if _reduced_motion:
 		return
@@ -151,6 +177,7 @@ func burst(kind: String, origin: Vector2) -> void:
 	queue_redraw()
 
 
+## Функция `_process`: часть поведения модуля; подробнее см. реализацию ниже.
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed >= _duration:
@@ -159,6 +186,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Функция `_draw`: часть поведения модуля; подробнее см. реализацию ниже.
 func _draw() -> void:
 	if _particles.is_empty():
 		return

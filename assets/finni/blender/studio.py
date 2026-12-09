@@ -1,13 +1,17 @@
+# Модуль: Настройка рендер-студии Blender для превью и проверочных изображений Finni.
 """Editable gray sweep and area-light setup inspired by the front reference."""
 import bpy
 from mathutils import Vector
 
+# Функция aim: описывает отдельный шаг генерации или проверки ресурса.
 def aim(obj,at):
     obj.rotation_euler=(Vector(at)-obj.location).to_track_quat('-Z','Y').to_euler()
 
+# Функция make studio: описывает отдельный шаг генерации или проверки ресурса.
 def make_studio(scene):
     studio=bpy.data.collections.new('Studio reference lighting')
     scene.collection.children.link(studio)
+# Функция obj: описывает отдельный шаг генерации или проверки ресурса.
     def obj(name,data,pos):
         node=bpy.data.objects.new(name,data)
         studio.objects.link(node)
@@ -53,6 +57,7 @@ def make_studio(scene):
     scene.render.resolution_percentage=100
     scene.render.image_settings.file_format='PNG'
 
+# Функция render studio: описывает отдельный шаг генерации или проверки ресурса.
 def render_studio(scene,folder):
     scene.render.filepath=str(folder/'finni_studio.png')
     bpy.ops.render.render(write_still=True)
@@ -64,4 +69,3 @@ def render_studio(scene,folder):
     aim(scene.camera,(0,0,1.73))
     scene.render.filepath=str(folder/'finni_side.png')
     bpy.ops.render.render(write_still=True)
-

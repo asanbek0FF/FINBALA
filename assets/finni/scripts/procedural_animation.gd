@@ -1,34 +1,57 @@
 extends Node
+## Модуль: Процедурные движения, компенсирующие базовую анимацию персонажа.
 
+## Перечисление `Quality`: часть поведения модуля; подробнее см. реализацию ниже.
 enum Quality { LOW, MEDIUM, HIGH }
 
+## Состояние `enabled`: часть поведения модуля; подробнее см. реализацию ниже.
 var enabled := true
+## Состояние `quality`: часть поведения модуля; подробнее см. реализацию ниже.
 var quality: Quality = Quality.HIGH
+## Состояние `phase`: часть поведения модуля; подробнее см. реализацию ниже.
 var phase := 0.0
+## Состояние `breath`: часть поведения модуля; подробнее см. реализацию ниже.
 var breath := 0.0
+## Состояние `sway`: часть поведения модуля; подробнее см. реализацию ниже.
 var sway := 0.0
+## Состояние `micro`: часть поведения модуля; подробнее см. реализацию ниже.
 var micro := Vector2.ZERO
+## Состояние `blink_amount`: часть поведения модуля; подробнее см. реализацию ниже.
 var blink_amount := Vector2.ZERO
+## Состояние `crest`: часть поведения модуля; подробнее см. реализацию ниже.
 var crest := 0.0
+## Состояние `tail`: часть поведения модуля; подробнее см. реализацию ниже.
 var tail := 0.0
+## Состояние `wing`: часть поведения модуля; подробнее см. реализацию ниже.
 var wing := Vector2.ZERO
+## Состояние `_blink_elapsed`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blink_elapsed := 1.0
+## Состояние `_blink_next`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blink_next := 2.3
+## Состояние `_blink_side`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blink_side := Vector2.ONE
+## Состояние `_blink_count`: часть поведения модуля; подробнее см. реализацию ниже.
 var _blink_count := 1
+## Состояние `_eye_tick`: часть поведения модуля; подробнее см. реализацию ниже.
 var _eye_tick := 0.0
+## Состояние `_eye_target`: часть поведения модуля; подробнее см. реализацию ниже.
 var _eye_target := Vector2.ZERO
+## Состояние `_head_previous`: часть поведения модуля; подробнее см. реализацию ниже.
 var _head_previous := Vector2.ZERO
+## Состояние `_head_velocity`: часть поведения модуля; подробнее см. реализацию ниже.
 var _head_velocity := 0.0
+## Состояние `_rng`: часть поведения модуля; подробнее см. реализацию ниже.
 var _rng := RandomNumberGenerator.new()
 
 
+## Функция `trigger_blink`: часть поведения модуля; подробнее см. реализацию ниже.
 func trigger_blink(side: Vector2 = Vector2.ONE, count: int = 1) -> void:
 	_blink_side = side
 	_blink_count = clampi(count, 1, 2)
 	_blink_elapsed = 0.0
 
 
+## Функция `update_motion`: часть поведения модуля; подробнее см. реализацию ниже.
 func update_motion(delta: float, tempo: float, interval: float, head: Vector2, speaking: bool) -> void:
 	_blink_elapsed += delta
 	if enabled:
@@ -64,6 +87,7 @@ func update_motion(delta: float, tempo: float, interval: float, head: Vector2, s
 	wing = wing.lerp(flap if enabled and (detail or speaking) else Vector2.ZERO, blend)
 
 
+## Функция `reset`: часть поведения модуля; подробнее см. реализацию ниже.
 func reset() -> void:
 	phase = 0
 	breath = 0
@@ -77,4 +101,3 @@ func reset() -> void:
 	_blink_next = 2.3
 	_head_previous = Vector2.ZERO
 	_head_velocity = 0
-
